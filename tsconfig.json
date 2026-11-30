@@ -24,6 +24,7 @@
     "node_modules",
     "dist",
     "tests/e2e",
-    "playwright.config.ts"
+    "playwright.config.ts",
+    "supabase/functions/send-push"
   ]
 }

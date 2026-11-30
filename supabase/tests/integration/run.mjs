@@ -220,6 +220,40 @@ try {
   const second = await coach.client.from('members').insert({ team_id: teamId, role: 'player', display_name: 'QA Second', number: 9, position: 'forward' }).select('id').single();
   const secondId = second.data?.id;
 
+  // Phase 4: notifications and the push pipeline (database → send-push → Expo push service)
+  const requestNote = await coach.client.from('notifications').select('data').eq('type', 'join_request').limit(1);
+  check(requestNote.data?.[0]?.data?.requester_name === 'QA Parent', 'a join request notification names who asks');
+  const fakeToken = `ExponentPushToken[qa${Math.random().toString(36).slice(2, 14)}]`;
+  check(!(await parent.client.from('push_tokens').insert({ token: fakeToken, user_id: parent.id, platform: 'android' })).error, 'a person registers a device for pushes');
+  check((await other.client.from('push_tokens').select('token')).data?.length === 0, 'nobody else sees that device');
+  const pushed = await coach.client
+    .from('events')
+    .insert({ team_id: teamId, type: 'training', starts_at: inDays(5, 17), ends_at: inDays(5, 18), place: 'QA Pitch', created_by: coach.id })
+    .select('id')
+    .single();
+  if (pushed.error) console.log(`  event insert failed: ${pushed.error.message}`);
+  const note = await parent.client.from('notifications').select('id').eq('event_id', pushed.data?.id).eq('type', 'event_created');
+  check(note.data?.length === 1, 'the parent is told about the new training');
+  const noteId = note.data?.[0]?.id;
+  let state = null;
+  for (let attempt = 0; attempt < 30 && !state?.pushed_at; attempt += 1) {
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+    state = (await sql(`select pushed_at, exists (select 1 from public.push_tokens where token = ${quote(fakeToken)}) as token_kept from public.notifications where id = ${quote(noteId)}`))[0];
+  }
+  if (!state?.pushed_at) {
+    const responses = await sql('select status_code, left(content::text, 300) as content, error_msg from net._http_response order by created desc limit 3');
+    console.log('  push responses:', JSON.stringify(responses));
+  }
+  check(Boolean(state?.pushed_at), 'the push function sent the notification to the push service');
+  // A made-up device address is unknown to the push service: the function removes it.
+  for (let attempt = 0; attempt < 10 && state?.token_kept; attempt += 1) {
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+    state = (await sql(`select exists (select 1 from public.push_tokens where token = ${quote(fakeToken)}) as token_kept`))[0];
+  }
+  check(state?.token_kept === false, 'a device address the push service does not know is removed');
+  check((await parent.client.from('notifications').update({ read_at: new Date().toISOString() }).is('read_at', null).select('id')).data?.length >= 1, 'the parent marks their notifications as read');
+  check((await other.client.from('notifications').update({ read_at: new Date().toISOString() }).eq('user_id', parent.id).select('id')).data?.length === 0, 'nobody marks someone else’s notifications');
+
   const coachLink = await coach.client.from('team_invites').insert({ team_id: teamId, kind: 'coach', created_by: coach.id, expires_at: new Date(Date.now() + 864e5).toISOString() }).select('token').single();
   await other.client.from('profiles').update({ display_name: 'QA Assistant' }).eq('user_id', other.id);
   check((await other.client.rpc('request_to_join', { p_token: coachLink.data.token })).data === null, 'a coach invitation makes an assistant coach at once');
@@ -264,7 +298,15 @@ try {
     await page.getByRole('button', { name: 'Back' }).filter({ visible: true }).click();
     await page.getByRole('tab', { name: 'Calendar' }).click();
     await page.getByRole('button', { name: /QA Gym/ }).first().waitFor({ timeout: 10000 });
-    const trainingRows = await page.getByRole('button', { name: /QA Gym/ }).filter({ visible: true }).count();
+    // The calendar may still be filling in: wait up to ten seconds for the three rows.
+    let trainingRows = 0;
+    for (let attempt = 0; attempt < 20 && trainingRows !== 3; attempt += 1) {
+      if (attempt > 0) await page.waitForTimeout(500);
+      // Home's "Coming up" stays in the page behind the tab: count each training once.
+      const names = await page.getByRole('button', { name: /QA Gym/ }).filter({ visible: true }).evaluateAll((rows) => rows.map((row) => row.getAttribute('aria-label')));
+      trainingRows = new Set(names).size;
+    }
+    if (trainingRows !== 3 && process.env.INTEGRATION_DEBUG) console.log(await page.locator('body').ariaSnapshot());
     check(trainingRows === 3, `the calendar lists the weekly trainings, the cancelled one marked${trainingRows === 3 ? '' : ` (found ${trainingRows})`}`);
     await page.getByRole('tab', { name: 'Chat' }).click();
     await page.getByText('Hello team').last().waitFor({ timeout: 10000 });

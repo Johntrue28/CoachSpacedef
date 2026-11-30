@@ -45,3 +45,4 @@ yarn-error.*
 # Test output
 test-results/
 playwright-report/
+supabase/.temp/
