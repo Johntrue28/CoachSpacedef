@@ -140,6 +140,8 @@ select test.ok(test.rows(format('select * from public.team_join_requests(%L)', t
 select test.login('marta');
 select test.ok(test.rows('select 1 from public.join_requests where status = ''pending''') = 2, 'coach sees both requests');
 select test.ok((select string_agg(requester_name, ',' order by requester_name) from public.team_join_requests(test.id('team_a'))) = 'Eva,Lars', 'coach sees who asks, by name');
+select test.ok((select data ->> 'requester_name' || '/' || (data ->> 'kind') || '/' || (data ->> 'player_name') from public.notifications
+  where type = 'join_request' and data ->> 'kind' = 'guardian') = 'Eva/guardian/Daan Bakker', 'the join request notification names who asks and for whom');
 select test.remember('lars_member', public.decide_join_request(test.id('req_lars'), true));
 select test.ok(public.decide_join_request(test.id('req_eva'), true, test.id('daan')) = test.id('daan'), 'guardian linked to the existing player');
 select test.ok(test.rows('select 1 from public.members where role = ''player''') = 2, 'no duplicate player was created');
@@ -269,6 +271,7 @@ select test.login('lars');
 select test.refused(format('insert into public.messages (team_id, author_id, body) values (%L, %L, ''hello'')', test.id('team_a'), test.id('lars')), 'writing while the chat is closed to players');
 select test.ok(test.rows('select 1 from public.documents') = 1 and test.rows('select 1 from public.announcements') = 1, 'player reads documents and announcements');
 select test.ok(test.rows('select 1 from public.notifications where type = ''announcement''') = 1, 'player is told about the announcement');
+select test.ok((select data ->> 'author_name' from public.notifications where type = 'announcement') = 'Marta', 'the announcement notification names its author');
 
 -- ---------------------------------------------------------------------------------------------
 -- 6. Recurring events

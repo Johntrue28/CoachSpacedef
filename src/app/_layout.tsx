@@ -73,6 +73,7 @@ function RootStack() {
           <Stack.Screen name="event/[id]/index" />
           <Stack.Screen name="event/[id]/edit" />
           <Stack.Screen name="event/new" />
+          <Stack.Screen name="notifications" />
           <Stack.Screen name="team/switch" options={{ presentation: 'modal' }} />
           <Stack.Screen name="team/new" />
           <Stack.Screen name="team/settings" />

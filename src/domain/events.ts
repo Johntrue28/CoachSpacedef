@@ -103,3 +103,8 @@ export function checkEventForm(values: EventFormValues): Partial<Record<'title' 
   }
   return errors;
 }
+
+/** "Reminder sent · 14:05" replaces the button for an hour, the time the database refuses another one (F-07). */
+export function recentlyReminded(lastReminder: string | null | undefined, now: Date): boolean {
+  return !!lastReminder && now.getTime() - new Date(lastReminder).getTime() < 3_600_000;
+}

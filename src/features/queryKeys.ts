@@ -17,4 +17,6 @@ export const queryKeys = {
   calendarAll: (teamId: string) => ['calendar', teamId] as const,
   reminder: (eventId: string) => ['reminder', eventId] as const,
   messages: (teamId: string) => ['messages', teamId] as const,
+  notifications: (userId: string) => ['notifications', userId] as const,
+  unread: (userId: string) => ['unread', userId] as const,
 };

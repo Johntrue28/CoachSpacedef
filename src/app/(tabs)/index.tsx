@@ -15,8 +15,9 @@ import { Tag } from '@/components/ui/Tag';
 import { Text } from '@/components/ui/Text';
 import { Touchable } from '@/components/ui/Touchable';
 import { peopleIAnswerFor } from '@/domain/availability';
-import { answersOpen, nextEvent, stillShown } from '@/domain/events';
+import { answersOpen, nextEvent, recentlyReminded, stillShown } from '@/domain/events';
 import { formatDay, formatDayNumber, formatTime, formatWeekday } from '@/domain/format';
+import { Bell } from '@/features/notifications/Bell';
 import { AnswerControl } from '@/features/events/AnswerControl';
 import { useEventText } from '@/features/events/eventText';
 import { useLastReminder, useRemindUnanswered, useSchedule } from '@/features/events/hooks';
@@ -68,7 +69,12 @@ export default function HomeScreen() {
       overlineHint={t('teams.switchHint')}
       onOverlinePress={() => router.push('/team/switch')}
       title={t('home.title')}
-      right={<Avatar name={me.name} tone="dark" />}
+      right={
+        <View style={styles.headerRight}>
+          <Bell />
+          <Avatar name={me.name} tone="dark" />
+        </View>
+      }
     />
   );
 
@@ -140,7 +146,7 @@ export default function HomeScreen() {
               <Text variant="bodyStrong" color="inverse">
                 {t('home.allAnswered')}
               </Text>
-            ) : reminder.data ? (
+            ) : recentlyReminded(reminder.data, now) && reminder.data ? (
               <Text variant="bodyStrong" color="inverse" accessibilityLiveRegion="polite">
                 {`${t('home.reminded')} · ${formatTime(reminder.data, text.locale)}`}
               </Text>
@@ -198,6 +204,7 @@ export default function HomeScreen() {
 }
 
 const styles = StyleSheet.create({
+  headerRight: { flexDirection: 'row', alignItems: 'center', gap: space[4] },
   hero: { backgroundColor: color.bg.inverse, padding: space[20], gap: space[20] },
   meta: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space[12] },
   shrink: { flexShrink: 1 },

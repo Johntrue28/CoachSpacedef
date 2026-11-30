@@ -2,6 +2,7 @@ import type { Repository } from '../repository';
 import {
   AuthError,
   type Answer,
+  type AppNotification,
   type InvitePreview,
   type JoinKind,
   type JoinRequest,
@@ -122,6 +123,29 @@ const messages: (Message & { teamId: string })[] = [
 
 /** Reads hand out copies, as a network would: the screens' cached data must not change underneath them. */
 const copy = <T extends object>(value: T): T => ({ ...value });
+
+const minutesAgo = (minutes: number) => new Date(Date.now() - minutes * 60_000).toISOString();
+
+type NotificationRow = Omit<AppNotification, 'teamName' | 'event'> & { userId: string };
+const notifications: NotificationRow[] = [
+  {
+    id: 'n-1', userId: 'u-marta', type: 'join_request', teamId: 'team-u16', eventId: null,
+    data: { request_id: 'r-1', requester_name: 'Iris Kok', kind: 'guardian', player_name: 'Bo Kok' },
+    createdAt: minutesAgo(50), readAt: null,
+  },
+  {
+    id: 'n-2', userId: 'u-eva', type: 'event_created', teamId: 'team-u16', eventId: 'e-3',
+    data: {}, createdAt: minutesAgo(2 * 24 * 60), readAt: minutesAgo(2 * 24 * 60 - 30),
+  },
+  {
+    id: 'n-3', userId: 'u-eva', type: 'event_changed', teamId: 'team-u16', eventId: 'e-2',
+    data: { time_changed: true, place_changed: false }, createdAt: minutesAgo(180), readAt: null,
+  },
+  {
+    id: 'n-4', userId: 'u-eva', type: 'reminder', teamId: 'team-u16', eventId: 'e-2',
+    data: {}, createdAt: minutesAgo(25), readAt: null,
+  },
+];
 
 const reminders = new Map<string, string>();
 /** Events of a series changed on their own: "this and following" leaves them alone. */
@@ -593,8 +617,23 @@ export const demoRepository: Repository = {
     },
     async remindUnanswered(eventId) {
       await latency();
-      // Example data only records the moment; nobody receives anything.
-      reminders.set(eventId, new Date().toISOString());
+      // As in the database: the accounts that can answer for a player without an answer are told (in this
+      // example only; nothing leaves the device).
+      const event = eventById(eventId);
+      requireCoach(event.teamId);
+      const missing = active(event.teamId).filter(
+        (member) => member.role === 'player' && !answers.some((answer) => answer.eventId === eventId && answer.memberId === member.id),
+      );
+      const people = new Set<string>();
+      for (const member of missing) {
+        if (member.userId) people.add(member.userId);
+        guardianLinks.filter((link) => link.memberId === member.id).forEach((link) => people.add(link.userId));
+      }
+      const sentAt = new Date().toISOString();
+      for (const userId of people) {
+        notifications.push({ id: newId('n'), userId, type: 'reminder', teamId: event.teamId, eventId, data: {}, createdAt: sentAt, readAt: null });
+      }
+      reminders.set(eventId, sentAt);
     },
   },
   messages: {
@@ -608,5 +647,40 @@ export const demoRepository: Repository = {
       if (team?.chatMode === 'coachesOnly' && !isCoach(teamId)) throw new Error('Only coaches can write here');
       messages.push({ id: newId('c'), teamId, authorId: me(), kind: 'message', sentAt: new Date().toISOString(), text });
     },
+  },
+  notifications: {
+    async list() {
+      await latency();
+      const mine = notifications.filter((row) => row.userId === me()).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+      return mine.map(({ userId: _user, ...row }) => {
+        const event = row.eventId ? events.find((candidate) => candidate.id === row.eventId) : undefined;
+        return {
+          ...row,
+          data: { ...row.data },
+          teamName: teams.find((team) => team.id === row.teamId)?.name ?? null,
+          event: event ? { type: event.type, title: event.title ?? null, startsAt: event.startsAt, place: event.place } : null,
+        };
+      });
+    },
+    async unreadCount() {
+      await latency();
+      return notifications.filter((row) => row.userId === me() && !row.readAt).length;
+    },
+    async markAllRead() {
+      await latency();
+      const now = new Date().toISOString();
+      notifications.filter((row) => row.userId === me() && !row.readAt).forEach((row) => (row.readAt = now));
+    },
+    async childrenIn(teamId) {
+      await latency();
+      if (active(teamId).some((member) => member.userId === me() && member.role === 'player')) return [];
+      return active(teamId)
+        .filter((member) => guardianLinks.some((link) => link.memberId === member.id && link.userId === me()))
+        .map((member) => member.name);
+    },
+    async savePushToken() {
+      // The example data never sends pushes.
+    },
+    async removePushToken() {},
   },
 };

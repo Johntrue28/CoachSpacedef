@@ -1,6 +1,6 @@
 import type { TeamEvent } from '@/data/types';
 
-import { addDays, answersOpen, atLocal, checkEventForm, isoWeekday, monthGrid, nextEvent, parseTime, stillShown, type EventFormValues } from './events';
+import { addDays, answersOpen, atLocal, checkEventForm, isoWeekday, monthGrid, nextEvent, parseTime, recentlyReminded, stillShown, type EventFormValues } from './events';
 
 const now = new Date('2026-11-19T15:00:00Z');
 const event = (id: string, startsAt: string, endsAt: string, status: TeamEvent['status'] = 'scheduled'): TeamEvent => ({
@@ -91,5 +91,14 @@ describe('checkEventForm', () => {
     expect(checkEventForm({ ...base, repeat: true })).toEqual({ weekdays: 'weekdaysRequired' });
     expect(checkEventForm({ ...base, repeat: true, weekdays: [1], until: '2026-11-01' })).toEqual({ until: 'untilBeforeDay' });
     expect(checkEventForm({ ...base, repeat: true, weekdays: [1], until: '2028-01-01' })).toEqual({ until: 'untilTooFar' });
+  });
+});
+
+describe('recentlyReminded', () => {
+  const now = new Date('2026-12-01T15:00:00Z');
+  it('shows "Reminder sent" for an hour, then the button again', () => {
+    expect(recentlyReminded('2026-12-01T14:05:00Z', now)).toBe(true);
+    expect(recentlyReminded('2026-12-01T13:59:00Z', now)).toBe(false);
+    expect(recentlyReminded(null, now)).toBe(false);
   });
 });

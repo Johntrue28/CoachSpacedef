@@ -1,3 +1,6 @@
+import type { NotificationType } from '../../supabase/functions/_shared/notifications';
+
+export type { NotificationType };
 /** Data shapes shared by the app. They describe what a screen needs, not how it is stored. */
 
 export type Role = 'coach' | 'assistantCoach' | 'player';
@@ -157,3 +160,19 @@ export class AuthError extends Error {
     this.name = 'AuthError';
   }
 }
+
+
+/** One row of the notification list, with what is needed to write its text. */
+export interface AppNotification {
+  id: string;
+  type: NotificationType;
+  teamId: string | null;
+  teamName: string | null;
+  eventId: string | null;
+  event: { type: EventType; title: string | null; startsAt: string; place: string } | null;
+  data: Record<string, unknown>;
+  createdAt: string;
+  readAt: string | null;
+}
+
+export type PushPlatform = 'ios' | 'android' | 'web';

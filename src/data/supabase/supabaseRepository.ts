@@ -3,7 +3,7 @@ import { isAuthApiError, type Session as SupabaseSession } from '@supabase/supab
 import { supabase } from '@/lib/supabase';
 
 import type { Repository } from '../repository';
-import { AuthError, type Member, type Role, type Session, type Sport, type Team, type TeamEvent } from '../types';
+import { AuthError, type Member, type NotificationType, type Role, type Session, type Sport, type Team, type TeamEvent } from '../types';
 import type { Database } from './database.types';
 
 type MemberRow = Database['public']['Tables']['members']['Row'];
@@ -507,6 +507,55 @@ export const supabaseRepository: Repository = {
     async send(teamId, text) {
       const id = await userId();
       check(await supabase().from('messages').insert({ team_id: teamId, author_id: id, body: text }));
+    },
+  },
+  notifications: {
+    async list() {
+      const rows = list(
+        await supabase()
+          .from('notifications')
+          .select('id, type, team_id, event_id, data, created_at, read_at, team:teams(name), event:events(type, title, starts_at, place)')
+          .order('created_at', { ascending: false })
+          .limit(50),
+      );
+      return rows.map((row) => ({
+        id: row.id,
+        type: row.type as NotificationType,
+        teamId: row.team_id,
+        teamName: row.team?.name ?? null,
+        eventId: row.event_id,
+        event: row.event ? { type: row.event.type, title: row.event.title, startsAt: row.event.starts_at, place: row.event.place } : null,
+        data: (row.data ?? {}) as Record<string, unknown>,
+        createdAt: row.created_at,
+        readAt: row.read_at,
+      }));
+    },
+    async unreadCount() {
+      const result = await supabase().from('notifications').select('id', { count: 'exact', head: true }).is('read_at', null);
+      if (result.error) throw new Error(result.error.message);
+      return result.count ?? 0;
+    },
+    async markAllRead() {
+      const id = await userId();
+      check(await supabase().from('notifications').update({ read_at: new Date().toISOString() }).eq('user_id', id).is('read_at', null));
+    },
+    async childrenIn(teamId) {
+      const id = await userId();
+      const [mine, children] = await Promise.all([
+        supabase().from('members').select('id').eq('team_id', teamId).eq('user_id', id).eq('role', 'player').is('left_at', null),
+        supabase().from('guardians').select('member:members!inner(display_name, team_id, left_at)').eq('user_id', id).eq('member.team_id', teamId),
+      ]);
+      if (list(mine).length > 0) return [];
+      return list(children)
+        .filter((row) => row.member && !row.member.left_at)
+        .map((row) => row.member.display_name);
+    },
+    async savePushToken(token, platform) {
+      const id = await userId();
+      check(await supabase().from('push_tokens').upsert({ token, user_id: id, platform, updated_at: new Date().toISOString() }));
+    },
+    async removePushToken(token) {
+      check(await supabase().from('push_tokens').delete().eq('token', token));
     },
   },
 };

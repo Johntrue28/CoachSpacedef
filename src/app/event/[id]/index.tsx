@@ -18,7 +18,7 @@ import { Text } from '@/components/ui/Text';
 import { TopBar } from '@/components/ui/TopBar';
 import type { Member } from '@/data';
 import { availabilityOf, peopleIAnswerFor, playersOf, type Availability } from '@/domain/availability';
-import { answersOpen } from '@/domain/events';
+import { answersOpen, recentlyReminded } from '@/domain/events';
 import { formatDay, formatTime } from '@/domain/format';
 import { AnswerControl } from '@/features/events/AnswerControl';
 import { useEventText } from '@/features/events/eventText';
@@ -52,6 +52,7 @@ export default function EventScreen() {
   const isCoach = me.role === 'coach' || me.role === 'assistantCoach';
   const open = answersOpen(event, now);
   const cancelled = event.status === 'cancelled';
+  const reminded = recentlyReminded(lastReminder, now);
   const players = playersOf(members);
   const mine = peopleIAnswerFor(me, members);
   const group = (answer: Availability) => players.filter((player) => availabilityOf(player, answers) === answer);
@@ -59,7 +60,7 @@ export default function EventScreen() {
   const detail = (player: Member) => playerDetail(t, player, isCoach);
 
   const footer =
-    isCoach && open && summary.none > 0 && !lastReminder ? (
+    isCoach && open && summary.none > 0 && !reminded ? (
       <View style={styles.footer}>
         <Button label={t('home.remind', { count: summary.none })} disabled={remind.isPending} onPress={() => remind.mutate(event.id)} />
         {remind.isError ? (
@@ -120,7 +121,7 @@ export default function EventScreen() {
         ) : (
           <AnswerStats summary={summary} />
         )}
-        {isCoach && lastReminder ? (
+        {isCoach && reminded && lastReminder ? (
           <Text variant="bodyStrong" color="inverse" accessibilityLiveRegion="polite">
             {`${t('home.reminded')} · ${formatTime(lastReminder, text.locale)}`}
           </Text>

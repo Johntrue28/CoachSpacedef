@@ -1,4 +1,6 @@
 import type {
+  AppNotification,
+  PushPlatform,
   Answer,
   AnswerStatus,
   EventInput,
@@ -118,10 +120,24 @@ export interface MessagesRepository {
   send(teamId: string, text: string): Promise<void>;
 }
 
+export interface NotificationsRepository {
+  /** The signed-in person's latest notifications, newest first, from every team. */
+  list(): Promise<AppNotification[]>;
+  unreadCount(): Promise<number>;
+  /** Marks every notification as read (the list was opened). */
+  markAllRead(): Promise<void>;
+  /** Children of the signed-in person in a team (as guardian), unless they are a player there themselves. */
+  childrenIn(teamId: string): Promise<string[]>;
+  /** This device's push address, kept until sign-out. */
+  savePushToken(token: string, platform: PushPlatform): Promise<void>;
+  removePushToken(token: string): Promise<void>;
+}
+
 export interface Repository {
   auth: AuthRepository;
   teams: TeamsRepository;
   invites: InvitesRepository;
   events: EventsRepository;
   messages: MessagesRepository;
+  notifications: NotificationsRepository;
 }

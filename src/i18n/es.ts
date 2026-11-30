@@ -245,6 +245,14 @@ export const es: Translations = {
     answerFor: 'Responder por {{name}}',
     noAnswer: 'Sin respuesta',
   },
+  notifications: {
+    title: 'Avisos',
+    empty: 'Nada por ahora. Aquí verás cambios de eventos, recordatorios y solicitudes.',
+    new: 'Nuevo',
+    bell: 'Avisos',
+    bellUnread_one: 'Avisos, {{count}} nuevo',
+    bellUnread_other: 'Avisos, {{count}} nuevos',
+  },
   calendar: { title: 'Calendario', empty: 'No hay eventos previstos.', list: 'Lista', month: 'Mes', view: 'Vista', add: 'Nuevo evento', nothingOnDay: 'Nada este día.' },
   team: {
     title: 'Equipo',

@@ -244,6 +244,14 @@ export const en = {
     answerFor: 'Answer for {{name}}',
     noAnswer: 'No answer',
   },
+  notifications: {
+    title: 'Notifications',
+    empty: 'Nothing yet. Changes to events, reminders and requests appear here.',
+    new: 'New',
+    bell: 'Notifications',
+    bellUnread_one: 'Notifications, {{count}} new',
+    bellUnread_other: 'Notifications, {{count}} new',
+  },
   calendar: { title: 'Calendar', empty: 'No events planned.', list: 'List', month: 'Month', view: 'View', add: 'New event', nothingOnDay: 'Nothing on this day.' },
   team: {
     title: 'Team',

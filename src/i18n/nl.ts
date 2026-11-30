@@ -246,6 +246,14 @@ export const nl: Translations = {
     answerFor: 'Antwoorden voor {{name}}',
     noAnswer: 'Geen antwoord',
   },
+  notifications: {
+    title: 'Meldingen',
+    empty: 'Nog niets. Wijzigingen, herinneringen en aanvragen verschijnen hier.',
+    new: 'Nieuw',
+    bell: 'Meldingen',
+    bellUnread_one: 'Meldingen, {{count}} nieuw',
+    bellUnread_other: 'Meldingen, {{count}} nieuw',
+  },
   calendar: { title: 'Agenda', empty: 'Geen activiteiten gepland.', list: 'Lijst', month: 'Maand', view: 'Weergave', add: 'Nieuwe activiteit', nothingOnDay: 'Niets op deze dag.' },
   team: {
     title: 'Team',
