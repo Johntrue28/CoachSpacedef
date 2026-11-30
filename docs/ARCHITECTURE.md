@@ -13,7 +13,7 @@
 | Data access in the app | A `Repository` interface, implemented by Supabase and by in-memory example data | Interface and example data in place | Screens do not depend on the backend (A-013). |
 | Server state | **TanStack Query** | In place | Caching, refetch on focus, optimistic answers (A-014). |
 | Sign-in | Supabase Auth, six-digit email code | Built; the email cannot carry the code on the free plan's built-in email (O-013) | No passwords (A-003). |
-| Push notifications | Expo push service, sent by a Supabase Edge Function | To build (phase 4) | Works for iOS and Android with one API. |
+| Push notifications | Expo push service, sent by a Supabase Edge Function | Built (phase 4); checked end to end up to the push service, not yet on a phone | Works for iOS and Android with one API. |
 | Builds and updates | Expo Application Services: Build, Update, Submit | Later (phase 6) | Cloud builds; no Xcode needed day to day. |
 | Web previews | EAS Hosting, preview deployments only | In use: `coachspaceproject--demo` and `--dev` (D-033) | The owner reviews in the browser. The web build uses Expo's server output (A-019). |
 | Stores | Apple Developer Program, Google Play Console | Not approved yet (O-005) | Needed for TestFlight and Play testing. |
@@ -134,6 +134,13 @@ interface Repository {
    and removes tokens the service reports as invalid.
 4. Tapping a notification opens the event or screen it refers to.
 5. The same rows feed the in-app notification list; `read_at` is set when the list is opened.
+
+As built (phase 4): the words of every notification live once, in `supabase/functions/_shared/notifications.ts`
+(three languages), used by both the app's list and `send-push`. The webhook is a `pg_net` trigger in
+`supabase/setup/after_migrations.sql` part 3 that posts the row's id with a shared secret kept in the Vault; it
+only fires for people with a registered device and can never block the insert. `send-push` claims each row
+once through `pushed_at`, so a repeated call sends nothing twice. Home asks for permission with a card (once,
+"Not now" hides it on the device); sign-out removes the device's address.
 
 Push notifications need a development or store build on a real device; they do not work in Expo Go on
 Android or in a simulator. On the web version there are no push notifications in the first version.

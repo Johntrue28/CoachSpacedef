@@ -7,10 +7,10 @@
 
 | | |
 |---|---|
-| Current phase | **3 — Events, availability, Home, Calendar**: built and checked against the real project; waiting for the owner's review |
-| Waiting on the owner | Review phase 3 in the preview; merge PR #2 (phases 2 and 3); go-ahead for phase 4. Deferred by the owner: domain and email account for sign-in codes (D-032) — real sign-in stays blocked until then, and must be done before the beta |
-| Branch | `claude/eager-bohr-jyxsbp`. Phases 0–1 merged into `main` (PR #1); phases 2 and 3 are in the open PR #2 |
-| Last verified | 30 Nov 2026: `npm run check` (lint, types, 44 unit tests, web build), 19 browser tests, database tests locally (and on the hosted project, rolled back, after migration 7), integration check (64 checks, including the published development preview). Sign-in by email code itself is not verified (D-032); the slide was checked with mouse, keyboard and the screen-reader action, not yet by touch on a phone |
+| Current phase | **4 — Notifications and reminders**: built and checked against the real project up to the push service; not yet on a phone |
+| Waiting on the owner | Review phase 4 in the preview. To finish phase 4 on a phone: the sign-in email (D-032, deferred), a Firebase project for Android pushes (clicks), and permission for Claude to start Android builds on Expo. Go-ahead for phase 5 |
+| Branch | `claude/eager-bohr-jyxsbp`. Phases 0–3 merged into `main` (PR #1, PR #2); phase 4 is on the branch, a pull request when the owner asks |
+| Last verified | 1 Dec 2026: `npm run check` (lint, types, 53 unit tests, web build), 22 browser tests, database tests locally and on the hosted project (rolled back), integration check (76 checks: push chain from the database to the Expo push service, automatic reminder, scheduler). Not verified: a push arriving on a phone and opening its screen; sign-in by email code (D-032) |
 
 ## Phases
 
@@ -20,9 +20,9 @@ Status: ☐ not started · ◐ in progress · ☑ done (owner approved) · ⏸ b
 |---|---|---|
 | 0 Foundation hardening | ◐ | Built, including the permanent preview host; CI green on PR #1; awaiting owner review |
 | 1 Backend bring-up and sign-in | ◐ | Project set up, migrations 1–5 applied, sign-in screens and Supabase repository built, integration check passes. Blocked: the code email (O-013). Not done: device builds (needs Expo account) |
-| 2 Teams, joining, roster | ◐ | Built (2a teams and switcher, 2b roster, 2c joining); checked against the real project; in PR #2 |
-| 3 Events, availability, Home, Calendar | ◐ | Built (events and series, answering, event screen, role-aware Home, Calendar list and month); migration 7; checked against the real project; awaiting owner review |
-| 4 Notifications and reminders | ☐ | |
+| 2 Teams, joining, roster | ◐ | Built; merged (PR #2); awaiting owner review |
+| 3 Events, availability, Home, Calendar | ◐ | Built; merged (PR #2); awaiting owner review |
+| 4 Notifications and reminders | ◐ | Built: texts in three languages, list and bell, send-push and webhook, permission, routing, reminders; migration 8. Phone check blocked: D-032, Firebase, build permission |
 | 5a Register · 5b Announcements · 5c Chat · 5d Documents | ☐ | |
 | 6 Beta readiness | ☐ | Needs O-005, O-010, O-011, O-012 |
 | 7a Statistics · 7b Notes · 7c Lifts · 7d Tasks · 7e Squad · 7f Polls | ☐ | Checkpoint mid-January |
@@ -54,6 +54,7 @@ Status: ☐ not started · ◐ in progress · ☑ done (owner approved) · ⏸ b
 
 | Date | Who | What |
 |---|---|---|
+| 2026-12-01 | Opus | Phase 4: notification words shared by app and server, list and bell, send-push deployed with a pg_net webhook, permission card, push routing, reminder-sent for an hour, automatic reminder checked; migration 8. A failing webhook once blocked event creation; made non-blocking. |
 | 2026-11-30 | Opus | Phase 3: new and edit event (repeat, this/following, cancel, restore, delete), slide to answer, coach-recorded answers, live totals, role-aware Home, Calendar list and month; migration 7 (coaches clear answers). The integration check found the example data cancelling a series differently from the database; fixed. |
 | 2026-11-30 | Opus | Phase 2: teams, switcher, settings, roster, invitations and join requests; migration 6; web build switched to server output after finding that hosted invitation links gave "not found" (A-019); fixed an example-data id clash that approved the wrong request. |
 | 2026-11-30 | Opus | Phase 1: Supabase project set up and checked; sign-in screens; found that new projects grant no table privileges (migration 5) and that the free plan's email cannot carry the code (O-013). |

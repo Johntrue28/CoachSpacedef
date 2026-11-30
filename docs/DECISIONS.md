@@ -70,6 +70,10 @@
 | A-023 | In the event form, times are typed as `18:00` (24-hour text fields, checked as typed) and a weekly repeat lasts 4, 8, 12 or 26 weeks instead of an end date. | One way that works the same on phones and the web; the four lengths cover a block, a term and a season half without a second calendar. |
 | A-024 | A coach records or clears a player's answer by pressing the player on the event screen (In · Out · No answer). Only coaches may clear an answer (migration 7). | UX §4 asked for it without a pattern; a row that opens three choices in place adds no new screen. |
 | A-025 | The Calendar remembers List or Month on the device. | It is a viewing preference, not team data. |
+| A-026 | Notification words are written once, in `supabase/functions/_shared/notifications.ts`, for the app's list and the push function. Each has a short title ("Reminder") and one line; the title starts with the team's name for people in several teams. | Two copies would drift; F-12 asks for the same words in both places. |
+| A-027 | Migration 8 copies names into join-request and announcement notifications. | Plan said no database change; without it a coach cannot name someone who is not in the team yet, nor after the request is decided. |
+| A-028 | Home asks for notification permission with a card ("Turn on" / "Not now"); the phone's own question appears only after "Turn on". | F-12 asks for one sentence why before the system question, which can be asked only once. |
+| A-029 | App identifier `com.coachspace.app` for Android and iOS, provisional until the domain (O-010) and the stores (O-005). | Builds need one; it can change freely before the first store upload. |
 
 ## 2. Open
 

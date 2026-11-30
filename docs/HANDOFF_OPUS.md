@@ -133,6 +133,12 @@ note in More, font imports through the package index, template colours in `app.j
   integration check against the real project caught it. When writing a demo operation, read the SQL.
 - **Unit tests mock Reanimated in `jest.setup.js`** (its own mock needs native parts) and render gesture
   components inside `GestureHandlerRootView`.
+- **The Supabase CLI refuses to change a hosted project from an agent without `--yes`.** Use it only on the
+  development project.
+- **A trigger that fails rolls back what caused it.** The push webhook once stopped events from being created
+  when `pg_net` was missing; it now catches its own errors. Keep side effects in triggers non-blocking.
+- **The notification words are shared with Deno** (`supabase/functions/_shared/notifications.ts`): keep that file
+  free of imports. `supabase/functions/send-push` is outside the app's type check and lint.
 - **TypeScript 6 includes no global types by default:** test globals come from `"types": ["jest"]` in
   `tsconfig.json`; end-to-end files are excluded from the app's type check.
 - **New Supabase projects grant no table privileges by default** (migration 5 fixes it; the test shim mirrors it).

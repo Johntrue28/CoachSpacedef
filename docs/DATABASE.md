@@ -34,6 +34,7 @@ Later migrations, in the order they were applied:
 |---|---|
 | `…20261201000100_join_request_views.sql` (6) | What a coach and a requester may read about a join request (names and team name only) |
 | `…20261201000200_clear_answer.sql` (7) | Coaches may clear a player's answer back to "no answer" (a delete on `availability`); players and guardians change an answer but cannot clear it |
+| `…20261202000100_notification_names.sql` (8) | Join-request and announcement notifications carry the names their texts need (requester, child, author), copied in when the row is created |
 
 ## 2. How the main things relate
 

@@ -26,8 +26,13 @@
 1. SQL goes through the Management API (`POST https://api.supabase.com/v1/projects/<ref>/database/query`); the
    proxy adds the token. Apply each migration in a transaction and record it in
    `supabase_migrations.schema_migrations (version, name)`, so the Supabase CLI agrees about what is applied.
-2. Run `supabase/setup/after_migrations.sql` (enables pg_cron itself, live updates for chat and answers, and
-   the reminder job).
+2. Run `supabase/setup/after_migrations.sql` (enables pg_cron itself, live updates for chat and answers, the
+   reminder job and, in part 3, the push webhook). Before part 3: put a long random value in the Vault as
+   `push_webhook_secret` and the project address as `project_url`, give the same secret to the functions as
+   `PUSH_WEBHOOK_SECRET` (`POST /v1/projects/<ref>/secrets`), and deploy the function:
+   `npx supabase functions deploy send-push --remote=<ref> --no-verify-jwt --use-api --yes` (the CLI asks for
+   `--yes` before changing a hosted project; give it only for the development project). The secret is never
+   written down anywhere else.
 3. Run the access tests on the project inside a transaction that is rolled back: send `begin;`, the contents of
    `supabase/tests/access_test.sql` without its `\` lines, and `rollback;`. Nothing is left behind.
 4. **Sign-in settings** (`PATCH /v1/projects/<ref>/config/auth`): `mailer_otp_length` 6, `mailer_otp_exp` 900.
@@ -118,8 +123,10 @@ Claude access through the services' own invitation or key mechanisms.
 | Setting | Where | Status |
 |---|---|---|
 | Supabase development project | supabase.com | Created 30 Nov 2026: `coachspace-dev`, ref `hghvcqjttwbrjqwrwrry`, eu-central-1 (Frankfurt), free plan, PostgreSQL 17 |
-| Migrations applied to development | Management API | Yes, 1–5, recorded in `supabase_migrations.schema_migrations` |
-| `after_migrations.sql` run on development | Management API | Yes: live updates for chat and answers; reminder job every 15 minutes |
+| Migrations applied to development | Management API | Yes, 1–8, recorded in `supabase_migrations.schema_migrations` |
+| `after_migrations.sql` run on development | Management API | Yes: live updates for chat and answers; reminder job every 15 minutes (runs checked 1 Dec 2026); push webhook (pg_net) |
+| Edge Function `send-push` | Supabase (development) | Deployed 1 Dec 2026, without JWT check; `PUSH_WEBHOOK_SECRET` in function secrets and the Vault |
+| Push credentials (Android: Firebase Cloud Messaging key in EAS; iOS: Apple, O-005) | expo.dev | Not yet: needs the owner's Firebase project (clicks) |
 | Sign-in code | Auth settings | 6 digits, valid 15 minutes. **Email text not changeable** on the free plan with the built-in email service: the email carries a link, not the code (O-013) |
 | Public app variables | `.env.local` in the Claude environment | Yes (`EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY`); preview host and EAS: not yet |
 | Secrets | Claude environment | Supabase access token saved as a network secret for `api.supabase.com` (the proxy adds it; nobody sees it). The database password is not needed: SQL runs through the Management API |
