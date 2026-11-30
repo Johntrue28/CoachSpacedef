@@ -74,7 +74,7 @@ do $$
 declare v_name text; v_id uuid;
 begin
   foreach v_name in array array['marta', 'tom', 'ruben', 'lars', 'eva', 'stranger'] loop
-    insert into auth.users (email) values (v_name || '@example.com') returning id into v_id;
+    insert into auth.users (id, email) values (gen_random_uuid(), v_name || '@example.com') returning id into v_id;
     perform test.remember(v_name, v_id);
     insert into public.profiles (user_id, display_name) values (v_id, initcap(v_name));
   end loop;
@@ -396,5 +396,24 @@ select public.leave_team(test.id('daan'));
 select test.ok(test.rows('select 1 from public.teams') = 0, 'a guardian who leaves loses access');
 select test.owner();
 select test.ok(test.rows('select 1 from public.members where display_name = ''Daan Bakker'' and left_at is null') = 1, 'the child stays on the roster');
+
+-- ---------------------------------------------------------------------------------------------
+-- 12. Privileges and row-level security on every table
+-- ---------------------------------------------------------------------------------------------
+select test.owner();
+select test.ok(not exists (select 1 from pg_tables where schemaname = 'public' and not rowsecurity), 'every table has row-level security');
+select test.ok(not exists (
+  select 1 from information_schema.role_table_grants
+  where table_schema = 'public' and grantee in ('anon', 'authenticated')
+    and privilege_type in ('TRUNCATE', 'TRIGGER', 'REFERENCES')
+), 'no truncate, trigger or references privilege for app users');
+select test.ok(not exists (
+  select 1 from information_schema.role_table_grants where table_schema = 'public' and grantee = 'anon'
+), 'visitors without an account have no table privileges');
+select test.ok(not exists (
+  select 1 from pg_class c join pg_namespace n on n.oid = c.relnamespace
+  where n.nspname = 'public' and c.relkind = 'r'
+    and not has_table_privilege('authenticated', c.oid, 'select')
+), 'signed-in users can reach every table (row-level security decides the rows)');
 \o
 \echo access tests: ok

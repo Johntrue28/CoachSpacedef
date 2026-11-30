@@ -6,6 +6,6 @@
 alter publication supabase_realtime add table public.messages;
 alter publication supabase_realtime add table public.availability;
 
--- 2. Automatic reminders: check every 15 minutes (needs the pg_cron extension, enabled in
---    Database > Extensions).
+-- 2. Automatic reminders: check every 15 minutes.
+create extension if not exists pg_cron with schema pg_catalog;
 select cron.schedule('coachspace-reminders', '*/15 * * * *', $$select public.queue_due_reminders()$$);

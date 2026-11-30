@@ -36,7 +36,7 @@ export default function ChatScreen() {
   const me = meQuery.data;
   const members = membersQuery.data;
   const messages = messagesQuery.data;
-  const nameOf = (id: string) => members.find((member) => member.id === id)?.name ?? '';
+  const nameOf = (userId: string) => members.find((member) => member.userId === userId)?.name ?? '';
   const announcement = messages.filter((message) => message.kind === 'announcement').at(-1);
   const conversation = messages.filter((message) => message.kind === 'message');
   const canSend = draft.trim().length > 0 && !sendMessage.isPending;
@@ -96,7 +96,7 @@ export default function ChatScreen() {
         <View style={styles.messages}>
           {conversation.length === 0 ? <Text color="muted">{t('chat.empty')}</Text> : null}
           {conversation.map((message) => {
-            const mine = message.authorId === me.id;
+            const mine = message.authorId === me.userId;
             return (
               <View key={message.id} style={[styles.message, mine ? styles.mine : styles.theirs]}>
                 {mine ? null : (

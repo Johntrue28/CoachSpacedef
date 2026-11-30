@@ -1,4 +1,4 @@
-import type { Answer, Member, Message, Team, TeamEvent } from './types';
+import type { Answer, Member, Message, Profile, Session, Sport, Team, TeamEvent } from './types';
 
 /**
  * Everything the screens can ask for or change, split by product area (docs/ARCHITECTURE.md §5).
@@ -6,7 +6,27 @@ import type { Answer, Member, Message, Team, TeamEvent } from './types';
  * Every method exists in every implementation (example data and, from phase 1, Supabase).
  * Every method is asynchronous because the real backend is.
  */
+export interface AuthRepository {
+  getSession(): Promise<Session | null>;
+  /** Calls the listener whenever the person signs in or out. Returns a function that stops listening. */
+  onSessionChange(listener: (session: Session | null) => void): () => void;
+  /** Sends a six-digit sign-in code by email. Throws AuthError. */
+  sendCode(email: string): Promise<void>;
+  /** Signs in with the code. Throws AuthError. */
+  verifyCode(email: string, code: string): Promise<void>;
+  signOut(): Promise<void>;
+  /** The signed-in person's profile, or null before they gave their name. */
+  getProfile(): Promise<Profile | null>;
+  saveProfile(name: string, language: string): Promise<void>;
+  saveLanguage(language: string): Promise<void>;
+}
+
 export interface TeamsRepository {
+  /** Every team the signed-in person belongs to, oldest first. */
+  listMine(): Promise<Team[]>;
+  /** Creates a team with the signed-in person as its coach. Returns its id. */
+  create(name: string, sport: Sport): Promise<string>;
+  /** The team being shown (for now the first of listMine; a switcher comes in phase 2). */
   getTeam(): Promise<Team>;
   /** The signed-in person's place in the current team. */
   getCurrentMember(): Promise<Member>;
@@ -29,6 +49,7 @@ export interface MessagesRepository {
 }
 
 export interface Repository {
+  auth: AuthRepository;
   teams: TeamsRepository;
   events: EventsRepository;
   messages: MessagesRepository;

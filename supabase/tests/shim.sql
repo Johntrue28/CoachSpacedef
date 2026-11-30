@@ -32,8 +32,9 @@ $$;
 grant usage on schema storage to authenticated, service_role;
 grant all on storage.objects to authenticated, service_role;
 
--- Supabase grants table and function access to these roles by default; RLS does the real work.
+-- What a new Supabase project (checked 30 Nov 2026) gives on objects that the postgres role creates in the
+-- public schema: signed-in users and visitors get only TRUNCATE, REFERENCES and TRIGGER on tables, no
+-- reads or writes, and functions are executable by PUBLIC. Migrations must grant what the app needs.
 grant usage on schema public to anon, authenticated, service_role;
-alter default privileges in schema public grant all on tables to anon, authenticated, service_role;
-alter default privileges in schema public grant all on sequences to anon, authenticated, service_role;
-alter default privileges in schema public grant execute on functions to anon, authenticated, service_role;
+alter default privileges in schema public grant truncate, references, trigger on tables to anon, authenticated, service_role;
+alter default privileges in schema public grant select, insert, update, delete on tables to service_role;
