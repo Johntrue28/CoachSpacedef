@@ -51,8 +51,8 @@ flowchart TD
 
 - **Tab bar** (phones, under 600 px wide): Home · Calendar · Team · Chat · More. The active tab has a filled
   icon and a dark label. Unread marks: a dot on Chat (new messages or announcements) and on Home's bell.
-- **Team switcher:** the small line above each tab title shows the team's name; with more than one team it is
-  pressable and opens a sheet listing the person's teams, "Create a team" and "Join with a link".
+- **Team switcher:** the small line above each tab title shows the team's name; it is always pressable
+  (A-020) and opens a screen listing the person's teams, "Create a team" and "Join with a link".
 - **Stack screens** (Event, Register, New event, Notifications, settings…) open over the tabs with a top bar:
   back arrow, context label, and at most one action on the right.
 - **Wide screens:** the phone layout in a centred column up to 600 px (D-027).

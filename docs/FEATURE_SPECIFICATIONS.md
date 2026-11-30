@@ -48,7 +48,7 @@
 - **Flow:** Start or team switcher → "Create a team" → name and sport → the team opens on Home (empty state).
 - **Data:** `teams`, `members` (the creator as `coach`), `team_invites` (the member link); `create_team`.
 - **Rules:** name 1–60; sport one of basketball, football, tennis, other; time zone taken from the device.
-- **Settings (C):** name, sport, season start (date; statistics count from it), automatic reminder (off, or
+- **Settings (C):** name, sport, season start (added with statistics in phase 7, A-021), automatic reminder (off, or
   1–72 hours before; default 24), chat open to everyone or coaches only, invite a coach (creates a one-use
   link valid 7 days, shared with the system share sheet), reset the invitation link (the old one stops working).
 - **Several teams:** the switcher lists every team the person belongs to in any role. The last opened team is

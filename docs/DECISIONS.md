@@ -63,6 +63,10 @@
 | A-016 | The session is stored with AsyncStorage on every platform (the Supabase guide for Expo does the same); moving it to encrypted storage on phones is revisited in phase 6. | The phone's secure storage limits values to about 2 KB and a session can be larger. |
 | A-017 | The app uses Supabase's publishable key (`sb_publishable_…`), not the legacy anon key. | It is the current key type and can be rotated without a new build. |
 | A-018 | Integration checks run against the development project with throwaway accounts made directly in the database, and clean up after themselves. | Email codes cannot be read by a script. |
+| A-019 | The web app is built with Expo's **server output**, with lazy screen loading and the debug sitemap turned off on the web. | On Expo hosting, the static output could not serve addresses with a variable part (an invitation link `/join/<token>` gave "not found") nor files whose names contain brackets. The server output answers every address. |
+| A-020 | The team name above each tab title always opens the team switcher, also with a single team: it is also the way to create or join another team. | UX §2 said "with more than one team"; with one team there would be no way to a second one. |
+| A-021 | The season start date in Team settings waits for phase 7 (statistics), the only feature that uses it; until then it is the first of January. | Nothing shows it before statistics exist. |
+| A-022 | Positions are stored as keys (`guard`, `centre`…) and shown translated; anything else a coach types is kept as written. | One roster reads correctly in three languages. |
 
 ## 2. Open
 

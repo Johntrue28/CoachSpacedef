@@ -41,12 +41,15 @@ test('a coach switches between teams', async ({ page }) => {
 test('a coach adds, edits and removes a player', async ({ page }) => {
   await page.goto('/team');
   await page.getByRole('button', { name: 'Add player' }).click();
-  await page.getByRole('button', { name: 'Add player' }).last().click();
+  await expect(page.getByRole('heading', { name: 'New player' })).toBeVisible();
+  // The Team screen stays in the page behind this one, with its own "Add player": press the visible one.
+  const addButton = page.getByRole('button', { name: 'Add player' }).filter({ visible: true });
+  await addButton.click();
   await expect(page.getByText('Write a name.')).toBeVisible();
   await page.getByLabel('Name').fill('Bram  Visser');
   await page.getByLabel('Shirt number').fill('8');
   await page.getByRole('radio', { name: 'Forward' }).click();
-  await page.getByRole('button', { name: 'Add player' }).last().click();
+  await addButton.click();
 
   const row = page.getByRole('button', { name: /Bram Visser, #8 · Forward · no account yet/ });
   await expect(row).toBeVisible();
