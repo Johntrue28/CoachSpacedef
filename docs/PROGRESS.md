@@ -9,7 +9,7 @@
 |---|---|
 | Current phase | **2 — Teams, joining, roster**: built and checked against the real project; waiting for the owner's review |
 | Waiting on the owner | Review phase 2 in the preview; go-ahead for phase 3. Deferred by the owner: domain and email account for sign-in codes (D-032) — real sign-in stays blocked until then, and must be done before the beta |
-| Branch | `claude/eager-bohr-jyxsbp`. Phases 0–1 merged into `main` (PR #1); phase 2 in a new pull request |
+| Branch | `claude/eager-bohr-jyxsbp`. Phases 0–1 merged into `main` (PR #1); phase 2 is on the branch, a pull request when the owner asks |
 | Last verified | 30 Nov 2026: `npm run check` (lint, types, 28 unit tests, web build), 13 browser tests, database tests (116 checks) locally and on the hosted project (rolled back), integration check (43 checks, including the published development preview). Sign-in by email code itself is not verified (D-032) |
 
 ## Phases
