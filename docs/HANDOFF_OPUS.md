@@ -119,6 +119,20 @@ note in More, font imports through the package index, template colours in `app.j
   `navigateToTab`, not `navigation`.
 - **Tab screens stay mounted and overlap on the web once visited:** in end-to-end tests open the screen you
   need by its address, or act on the last match after switching tabs.
+- **The web build is Expo's server output (A-019).** Static output on Expo hosting gave "not found" for any
+  address with a variable part and for chunk files with brackets in their names. Serve locally with
+  `npx expo serve`; `npm run preview:demo` / `preview:dev` publish.
+- **Example-data ids:** ids made at run time use a `-new-` prefix so they never collide with the fixed example
+  ids. A collision once made "Approve" act on the wrong request.
+- **Screens behind the current one stay in the web page.** In browser tests, press the visible control
+  (`.filter({ visible: true })`) or scope it to a named group.
+- **Example data hands out copies.** Its reads return copies of its rows, as a network would; returning the
+  live objects let TanStack Query see "no change" after a mutation and kept showing stale screens.
+- **The example data must behave like the database.** "Cancel this and following" deletes later events nobody
+  answered (the database function's rule); the example data first only marked them cancelled, and only the
+  integration check against the real project caught it. When writing a demo operation, read the SQL.
+- **Unit tests mock Reanimated in `jest.setup.js`** (its own mock needs native parts) and render gesture
+  components inside `GestureHandlerRootView`.
 - **TypeScript 6 includes no global types by default:** test globals come from `"types": ["jest"]` in
   `tsconfig.json`; end-to-end files are excluded from the app's type check.
 - **New Supabase projects grant no table privileges by default** (migration 5 fixes it; the test shim mirrors it).

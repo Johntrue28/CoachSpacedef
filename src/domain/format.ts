@@ -35,3 +35,11 @@ export function countdownTo(iso: string, now: Date): Countdown {
   if (minutes < 24 * 60) return { kind: 'hours', h: Math.floor(minutes / 60), m: minutes % 60 };
   return { kind: 'days', count: Math.floor(minutes / (24 * 60)) };
 }
+
+/** Short weekday names, Monday first, in a locale ("Mon", "lun", "ma"). */
+export function weekdayNames(locale: string): string[] {
+  // 5 January 2026 is a Monday.
+  return Array.from({ length: 7 }, (_unused, index) =>
+    new Intl.DateTimeFormat(locale, { weekday: 'short' }).format(new Date(2026, 0, 5 + index)).replace('.', ''),
+  );
+}

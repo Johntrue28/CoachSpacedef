@@ -10,7 +10,8 @@ import { Tag } from '@/components/ui/Tag';
 import { Text } from '@/components/ui/Text';
 import { formatDay, formatTime } from '@/domain/format';
 import { useMessages, useSendMessage } from '@/features/chat/hooks';
-import { useMe, useMembers, useTeam } from '@/features/team/hooks';
+import { useCurrentTeam } from '@/features/team/CurrentTeam';
+import { useMe, useMembers } from '@/features/team/hooks';
 import { useLanguage, dateLocale } from '@/i18n';
 import { color, space, touchTarget, type } from '@/theme/tokens';
 import { Touchable } from '@/components/ui/Touchable';
@@ -19,26 +20,26 @@ import { Touchable } from '@/components/ui/Touchable';
 export default function ChatScreen() {
   const { t } = useTranslation();
   const locale = dateLocale[useLanguage()];
-  const teamQuery = useTeam();
+  const { team } = useCurrentTeam();
   const meQuery = useMe();
   const membersQuery = useMembers();
   const messagesQuery = useMessages();
   const sendMessage = useSendMessage();
   const [draft, setDraft] = useState('');
-  const queries = [teamQuery, meQuery, membersQuery, messagesQuery];
+  const queries = [meQuery, membersQuery, messagesQuery];
 
   if (queries.some((query) => query.isError)) {
     return <ErrorView onRetry={() => queries.forEach((query) => query.refetch())} />;
   }
-  if (!teamQuery.data || !meQuery.data || !membersQuery.data || !messagesQuery.data) return <LoadingView />;
+  if (!meQuery.data || !membersQuery.data || !messagesQuery.data) return <LoadingView />;
 
-  const team = teamQuery.data;
   const me = meQuery.data;
   const members = membersQuery.data;
   const messages = messagesQuery.data;
   const nameOf = (userId: string) => members.find((member) => member.userId === userId)?.name ?? '';
   const announcement = messages.filter((message) => message.kind === 'announcement').at(-1);
   const conversation = messages.filter((message) => message.kind === 'message');
+  const canWrite = team.chatMode === 'open' || me.role === 'coach' || me.role === 'assistantCoach';
   const canSend = draft.trim().length > 0 && !sendMessage.isPending;
   const send = () => {
     if (!canSend) return;
@@ -46,7 +47,14 @@ export default function ChatScreen() {
     sendMessage.mutate(draft.trim(), { onSuccess: () => setDraft('') });
   };
 
-  const composer = (
+  const composer = !canWrite ? (
+    <View>
+      <Divider />
+      <Text color="muted" style={styles.closed}>
+        {t('chat.coachesOnly')}
+      </Text>
+    </View>
+  ) : (
     <View>
       <Divider />
       {sendMessage.isError ? (
@@ -119,6 +127,7 @@ export default function ChatScreen() {
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
+  closed: { paddingHorizontal: space[20], paddingVertical: space[16] },
   sendError: { paddingHorizontal: space[20], paddingTop: space[8] },
   announcement: { backgroundColor: color.bg.inverse, paddingHorizontal: space[20], paddingVertical: space[16], gap: space[8] },
   messages: { paddingHorizontal: space[20], paddingVertical: space[16], gap: space[12] },

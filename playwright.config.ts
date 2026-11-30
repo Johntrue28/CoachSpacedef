@@ -22,7 +22,8 @@ export default defineConfig({
     launchOptions: existsSync(preinstalled) ? { executablePath: preinstalled } : {},
   },
   webServer: {
-    command: 'npx serve -s dist -l 4173 --no-clipboard',
+    // The web build uses Expo's server output (so links with variable parts work when hosted); expo serve runs it.
+    command: 'npx expo serve --port 4173',
     url: 'http://localhost:4173',
     reuseExistingServer: !process.env.CI,
   },

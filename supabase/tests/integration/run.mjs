@@ -7,12 +7,10 @@
 //
 // Needs: SUPABASE_PROJECT_REF, EXPO_PUBLIC_SUPABASE_URL, EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY (from
 // .env.local), access to the Management API (SUPABASE_ACCESS_TOKEN, or a proxy that adds it), and a web build
-// made with the Supabase data source in ./dist-supabase (npm run build:web:supabase).
+// published with the Supabase data source (npm run preview:dev), which the browser part opens.
 // Run: NODE_USE_ENV_PROXY=1 node --env-file=.env.local supabase/tests/integration/run.mjs
 import { randomBytes, randomUUID } from 'node:crypto';
 import { existsSync } from 'node:fs';
-import { readFile } from 'node:fs/promises';
-import { extname, join } from 'node:path';
 
 import { createClient } from '@supabase/supabase-js';
 import { chromium } from '@playwright/test';
@@ -100,22 +98,8 @@ async function cleanUp(ids) {
     delete from auth.users where id in (${list});`);
 }
 
-const appOrigin = 'http://coachspace.test';
-const types = { '.html': 'text/html', '.js': 'text/javascript', '.ttf': 'font/ttf', '.png': 'image/png', '.ico': 'image/x-icon', '.json': 'application/json' };
-
-/** Answers the app's own requests from the build on disk, so only Supabase traffic goes over the network. */
-async function serveBuild(context, dir) {
-  await context.route(`${appOrigin}/**`, async (route) => {
-    const path = decodeURIComponent(new URL(route.request().url()).pathname);
-    let file = join(dir, path);
-    if (!extname(path)) file = existsSync(`${file}.html`) ? `${file}.html` : join(dir, 'index.html');
-    try {
-      await route.fulfill({ body: await readFile(file), contentType: types[extname(file)] ?? 'application/octet-stream' });
-    } catch {
-      await route.fulfill({ status: 404, body: '' });
-    }
-  });
-}
+// The published preview built against this project (npm run preview:dev); override with INTEGRATION_APP_URL.
+const appOrigin = (process.env.INTEGRATION_APP_URL ?? 'https://coachspaceproject--dev.expo.app').replace(/\/+$/, '');
 
 let browser;
 let page;
@@ -159,14 +143,99 @@ try {
   check(Boolean((await other.client.storage.from('team-documents').download(path)).error), 'another account cannot open the file');
   check(Boolean((await other.client.storage.from('team-documents').upload(`${teamId}/x/evil.pdf`, pdf, { contentType: 'application/pdf' })).error), 'another account cannot upload into the team');
 
+  // Phase 2: invitation, request, approval, roster, settings, coach invitation
+  const parent = await createAccount('parent');
+  await parent.client.from('profiles').insert({ user_id: parent.id, display_name: 'QA Parent' });
+  const requested = await parent.client.rpc('request_to_join', { p_token: invite, p_kind: 'guardian', p_player_name: 'QA Child' });
+  check(!requested.error && requested.data, 'a parent asks to join with the link');
+  check((await parent.client.rpc('my_join_requests')).data?.[0]?.team_name === 'QA Team', 'the parent sees which team the request is for');
+  check((await parent.client.from('teams').select('id')).data?.length === 0, 'a pending request gives no access');
+  const listed = await coach.client.rpc('team_join_requests', { p_team: teamId });
+  check(listed.data?.[0]?.requester_name === 'QA Parent', 'the coach sees who asks, by name');
+  check((await other.client.rpc('team_join_requests', { p_team: teamId })).data?.length === 0, 'another account sees no requests');
+  const added = await coach.client.from('members').insert({ team_id: teamId, role: 'player', display_name: 'QA Child', number: 7, position: 'guard' }).select('id').single();
+  check(!added.error, 'the coach adds a player without an account');
+  const decided = await coach.client.rpc('decide_join_request', { p_request: requested.data, p_approve: true, p_existing_member: added.data.id });
+  check(decided.data === added.data.id, 'approving links the parent to the player already on the roster');
+  check((await parent.client.from('teams').select('id')).data?.length === 1, 'the approved parent sees the team');
+  check((await parent.client.from('guardians').select('member_id')).data?.length === 1, 'the parent is the player’s guardian');
+  check((await coach.client.from('members').select('id').eq('team_id', teamId).is('left_at', null)).data?.length === 2, 'no duplicate player was made');
+  check((await coach.client.from('members').update({ number: 8 }).eq('id', added.data.id).select('id')).data?.length === 1, 'the coach edits a player');
+  check((await parent.client.from('members').update({ number: 99 }).eq('id', added.data.id).select('id')).data?.length === 0, 'a parent cannot edit the roster');
+  check((await coach.client.from('teams').update({ chat_mode: 'coaches_only', reminder_hours: 48 }).eq('id', teamId).select('id')).data?.length === 1, 'the coach changes the team settings');
+  check(Boolean((await parent.client.from('messages').insert({ team_id: teamId, author_id: parent.id, body: 'Hi' })).error), 'with the chat closed, a parent cannot write');
+  check((await parent.client.from('teams').update({ name: 'Hacked' }).eq('id', teamId).select('id')).data?.length === 0, 'a parent cannot change the team');
+  // Phase 3: events, weekly series, answers (the parent is still the guardian of QA Child here)
+  const inDays = (days, hour) => {
+    const date = new Date();
+    date.setUTCDate(date.getUTCDate() + days);
+    date.setUTCHours(hour, 0, 0, 0);
+    return date.toISOString();
+  };
+  const match = await coach.client
+    .from('events')
+    .insert({ team_id: teamId, type: 'match', title: 'QA Rivals', starts_at: inDays(3, 16), ends_at: inDays(3, 18), place: 'QA Hall', venue: 'home', created_by: coach.id })
+    .select('id')
+    .single();
+  check(!match.error && match.data, 'the coach creates a match');
+  const matchId = match.data.id;
+  check((await parent.client.from('events').select('id')).data?.length === 1, 'the parent sees the team’s event');
+  check((await other.client.from('events').select('id')).data?.length === 0, 'another account sees no events');
+  check(
+    Boolean((await parent.client.from('events').insert({ team_id: teamId, type: 'training', starts_at: inDays(4, 16), ends_at: inDays(4, 17) }).select('id')).error),
+    'a parent cannot create events',
+  );
+  check(!(await parent.client.from('availability').upsert({ event_id: matchId, member_id: added.data.id, answer: 'in' }, { onConflict: 'event_id,member_id' })).error, 'the parent answers for their child');
+  check((await coach.client.from('availability').select('answer, answered_by').eq('event_id', matchId)).data?.[0]?.answered_by === parent.id, 'the answer records who gave it');
+  check(Boolean((await other.client.from('availability').upsert({ event_id: matchId, member_id: added.data.id, answer: 'out' })).error), 'another account cannot answer');
+  check((await parent.client.from('availability').delete().eq('event_id', matchId).select('member_id')).data?.length === 0, 'a parent cannot clear an answer');
+  check((await coach.client.from('availability').delete().eq('event_id', matchId).select('member_id')).data?.length === 1, 'the coach clears an answer');
+  check(!(await coach.client.from('availability').upsert({ event_id: matchId, member_id: added.data.id, answer: 'out' }, { onConflict: 'event_id,member_id' })).error, 'the coach records an answer for a player');
+  check((await parent.client.from('events').update({ status: 'cancelled' }).eq('id', matchId).select('id')).data?.length === 0, 'a parent cannot cancel an event');
+
+  const firstDay = inDays(7, 12).slice(0, 10);
+  const lastDay = inDays(7 + 27, 12).slice(0, 10);
+  const weekday = ((new Date(`${firstDay}T12:00:00Z`).getUTCDay() + 6) % 7) + 1;
+  const series = await coach.client.rpc('create_event_series', {
+    p_team: teamId, p_type: 'training', p_title: '', p_weekdays: [weekday], p_start_time: '18:00',
+    p_duration_minutes: 90, p_place: 'QA Gym', p_starts_on: firstDay, p_ends_on: lastDay,
+  });
+  check(!series.error && series.data, `the coach creates a weekly training${series.error ? `: ${series.error.message}` : ''}`);
+  const sessions = (await coach.client.from('events').select('id, starts_at').eq('series_id', series.data).order('starts_at')).data ?? [];
+  check(sessions.length === 4, 'four weeks make four trainings');
+  check(Boolean((await parent.client.rpc('create_event_series', {
+    p_team: teamId, p_type: 'training', p_title: '', p_weekdays: [weekday], p_start_time: '18:00',
+    p_duration_minutes: 90, p_place: 'QA Gym', p_starts_on: firstDay, p_ends_on: lastDay,
+  })).error), 'a parent cannot create a series');
+  if (sessions.length === 4) {
+    check((await coach.client.from('events').update({ place: 'QA Gym, court 2', detached: true }).eq('id', sessions[2].id).select('id')).data?.length === 1, 'the coach changes one training on its own');
+    const moved = await coach.client.rpc('update_following_events', { p_event: sessions[1].id, p_start_time: '19:00', p_duration_minutes: 90, p_place: 'QA Gym' });
+    check(moved.data === 2, 'changing “this and following” skips the training changed on its own');
+    const after = (await coach.client.from('events').select('place').eq('series_id', series.data).order('starts_at')).data ?? [];
+    check(after[2]?.place === 'QA Gym, court 2', 'the training changed on its own keeps its change');
+    const cancelled = await coach.client.rpc('cancel_following_events', { p_event: sessions[2].id });
+    check(cancelled.data === 2, 'the coach cancels this and the following (the unanswered later one is removed)');
+    check(Boolean((await parent.client.rpc('cancel_following_events', { p_event: sessions[0].id })).error) || (await parent.client.rpc('cancel_following_events', { p_event: sessions[0].id })).data === 0, 'a parent cannot cancel a series');
+  }
+  const second = await coach.client.from('members').insert({ team_id: teamId, role: 'player', display_name: 'QA Second', number: 9, position: 'forward' }).select('id').single();
+  const secondId = second.data?.id;
+
+  const coachLink = await coach.client.from('team_invites').insert({ team_id: teamId, kind: 'coach', created_by: coach.id, expires_at: new Date(Date.now() + 864e5).toISOString() }).select('token').single();
+  await other.client.from('profiles').update({ display_name: 'QA Assistant' }).eq('user_id', other.id);
+  check((await other.client.rpc('request_to_join', { p_token: coachLink.data.token })).data === null, 'a coach invitation makes an assistant coach at once');
+  check((await other.client.from('members').select('role').eq('user_id', other.id)).data?.[0]?.role === 'assistant_coach', 'the new member is an assistant coach');
+  check(Boolean((await other.client.from('members').update({ role: 'coach' }).eq('user_id', other.id).select('id')).error), 'an assistant cannot make themselves coach');
+  check((await coach.client.from('members').update({ left_at: new Date().toISOString() }).eq('id', added.data.id).select('id')).data?.length === 1, 'the coach removes the player');
+  check((await parent.client.from('teams').select('id')).data?.length === 0, 'removing the player ends the guardian’s access');
+  await coach.client.from('teams').update({ chat_mode: 'open' }).eq('id', teamId);
+
   // The real web build, signed in as the coach
-  if (existsSync('dist-supabase/index.html')) {
+  {
     browser = await chromium.launch({
       ...(existsSync('/opt/pw-browsers/chromium') ? { executablePath: '/opt/pw-browsers/chromium' } : {}),
       ...(process.env.HTTPS_PROXY ? { proxy: { server: process.env.HTTPS_PROXY } } : {}),
     });
     const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
-    await serveBuild(context, 'dist-supabase');
     page = await context.newPage();
     page.on('console', (message) => message.type() === 'error' && console.log(`  page console: ${message.text().slice(0, 300)}`));
     const errors = [];
@@ -178,8 +247,25 @@ try {
     );
     await page.goto(`${appOrigin}/`);
     await page.getByRole('heading', { name: 'Today' }).waitFor({ timeout: 15000 });
-    check(await page.getByText('QA Team · Coach').isVisible(), 'the app opens on Home with the real team');
-    check(await page.getByText('No events yet').isVisible(), 'a new team shows the empty Home');
+    check(await page.getByText('QA Team · Coach').first().isVisible(), 'the app opens on Home with the real team');
+    check(await page.getByText('QA Rivals').first().isVisible(), 'Home shows the next event from the database');
+    await page.getByRole('button', { name: /QA Rivals/ }).first().click();
+    await page.getByRole('heading', { name: 'QA Rivals' }).waitFor({ timeout: 10000 });
+    await page.getByRole('button', { name: /QA Second/ }).filter({ visible: true }).click();
+    await page.getByRole('radio', { name: 'In' }).filter({ visible: true }).click();
+    await page.getByText('In · 1').filter({ visible: true }).waitFor({ timeout: 10000 });
+    // The screen shows the answer at once; the database write follows within moments.
+    let recorded = null;
+    for (let attempt = 0; attempt < 20 && recorded !== 'in'; attempt += 1) {
+      if (attempt > 0) await new Promise((resolve) => setTimeout(resolve, 500));
+      recorded = (await coach.client.from('availability').select('answer').eq('event_id', matchId).eq('member_id', secondId)).data?.[0]?.answer ?? null;
+    }
+    check(recorded === 'in', 'an answer the coach records in the app is stored in the database');
+    await page.getByRole('button', { name: 'Back' }).filter({ visible: true }).click();
+    await page.getByRole('tab', { name: 'Calendar' }).click();
+    await page.getByRole('button', { name: /QA Gym/ }).first().waitFor({ timeout: 10000 });
+    const trainingRows = await page.getByRole('button', { name: /QA Gym/ }).filter({ visible: true }).count();
+    check(trainingRows === 3, `the calendar lists the weekly trainings, the cancelled one marked${trainingRows === 3 ? '' : ` (found ${trainingRows})`}`);
     await page.getByRole('tab', { name: 'Chat' }).click();
     await page.getByText('Hello team').last().waitFor({ timeout: 10000 });
     check(true, 'the chat shows the message stored in the database');
@@ -193,8 +279,6 @@ try {
     await page.getByRole('heading', { name: 'Sign in' }).waitFor({ timeout: 10000 });
     check(true, 'signing out returns to the sign-in screen');
     check(errors.length === 0, `no errors in the page${errors.length ? `: ${errors.join(' | ')}` : ''}`);
-  } else {
-    console.log('skip: no dist-supabase build, the browser part was not run');
   }
 } catch (error) {
   check(false, `the run stopped: ${error instanceof Error ? error.message : String(error)}`);
@@ -202,6 +286,7 @@ try {
     await page.screenshot({ path: 'test-results/integration-failure.png' }).catch(() => {});
     const text = await page.locator('body').innerText().catch(() => '');
     console.log(`  the page showed: ${text.replace(/\s+/g, ' ').slice(0, 400)}`);
+    if (process.env.INTEGRATION_DEBUG) console.log(await page.locator('body').ariaSnapshot().catch(() => ''));
   }
 } finally {
   await browser?.close();

@@ -28,6 +28,13 @@ All four are applied together from the start: empty tables cost nothing and the 
 and removes the TRUNCATE, TRIGGER and REFERENCES privileges that new Supabase projects hand out by default.
 New projects no longer grant reads and writes on their own; without this migration the app can read nothing.
 
+Later migrations, in the order they were applied:
+
+| Migration | Contents |
+|---|---|
+| `…20261201000100_join_request_views.sql` (6) | What a coach and a requester may read about a join request (names and team name only) |
+| `…20261201000200_clear_answer.sql` (7) | Coaches may clear a player's answer back to "no answer" (a delete on `availability`); players and guardians change an answer but cannot clear it |
+
 ## 2. How the main things relate
 
 ```mermaid

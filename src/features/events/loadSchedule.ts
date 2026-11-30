@@ -1,31 +1,29 @@
-import { repository, type Answer, type Member, type Team, type TeamEvent } from '@/data';
+import { repository, type Answer, type Me, type Member, type TeamEvent } from '@/data';
 import { summarize, type AvailabilitySummary } from '@/domain/availability';
 
 export interface ScheduledEvent {
   event: TeamEvent;
+  answers: Answer[];
   summary: AvailabilitySummary;
 }
 
 export interface Schedule {
-  team: Team;
-  me: Member;
+  me: Me;
   members: Member[];
   upcoming: ScheduledEvent[];
 }
 
-/** The team, the signed-in member and the upcoming events with their answer totals. */
-export async function loadSchedule(): Promise<Schedule> {
-  const [team, me, members, events] = await Promise.all([
-    repository.teams.getTeam(),
-    repository.teams.getCurrentMember(),
-    repository.teams.listMembers(),
-    repository.events.listUpcoming(),
+/** The signed-in person, the roster and the upcoming events of a team with their answer totals. */
+export async function loadSchedule(teamId: string): Promise<Schedule> {
+  const [me, members, events] = await Promise.all([
+    repository.teams.getMe(teamId),
+    repository.teams.listMembers(teamId),
+    repository.events.listUpcoming(teamId),
   ]);
   const answers: Answer[][] = await Promise.all(events.map((event) => repository.events.listAnswers(event.id)));
   return {
-    team,
     me,
     members,
-    upcoming: events.map((event, index) => ({ event, summary: summarize(members, answers[index]) })),
+    upcoming: events.map((event, index) => ({ event, answers: answers[index], summary: summarize(members, answers[index]) })),
   };
 }

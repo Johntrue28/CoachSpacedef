@@ -130,12 +130,16 @@ select test.refused(format('select public.decide_join_request(%L, true)', test.i
 
 select test.login('eva');
 select test.remember('req_eva', public.request_to_join((select token from t_token), 'guardian', 'Daan Bakker'));
+select test.ok((select team_name from public.my_join_requests()) = 'U16 Boys', 'a requester sees the team name of their own request');
+select test.ok(test.rows('select * from public.team_join_requests(test.id(''team_a''))') = 0, 'a requester does not see the team''s request list');
 
 select test.login('ruben');
 select test.refused(format('select public.decide_join_request(%L, true)', test.id('req_lars')), 'coach B approves a request of team A');
+select test.ok(test.rows(format('select * from public.team_join_requests(%L)', test.id('team_a'))) = 0, 'coach B does not see the requests of team A');
 
 select test.login('marta');
 select test.ok(test.rows('select 1 from public.join_requests where status = ''pending''') = 2, 'coach sees both requests');
+select test.ok((select string_agg(requester_name, ',' order by requester_name) from public.team_join_requests(test.id('team_a'))) = 'Eva,Lars', 'coach sees who asks, by name');
 select test.remember('lars_member', public.decide_join_request(test.id('req_lars'), true));
 select test.ok(public.decide_join_request(test.id('req_eva'), true, test.id('daan')) = test.id('daan'), 'guardian linked to the existing player');
 select test.ok(test.rows('select 1 from public.members where role = ''player''') = 2, 'no duplicate player was created');
@@ -174,6 +178,13 @@ select test.refused(
   format('update public.availability set answer = ''out'' where event_id = %L and member_id = %L', test.id('event'), test.id('lars_member')),
   'guardian changes another player''s answer');
 select test.ok(test.rows('select 1 from public.availability') = 2, 'the team sees who is coming');
+select test.refused(format('delete from public.availability where event_id = %L and member_id = %L', test.id('event'), test.id('daan')), 'a guardian clears an answer');
+select test.login('marta');
+delete from public.availability where event_id = test.id('event') and member_id = test.id('daan');
+select test.ok(test.rows(format('select 1 from public.availability where member_id = %L', test.id('daan'))) = 0, 'a coach clears an answer');
+insert into public.availability (event_id, member_id, answer) values (test.id('event'), test.id('daan'), 'in');
+select test.ok((select answered_by from public.availability where member_id = test.id('daan')) = test.id('marta'), 'a coach records an answer for a player');
+select test.login('eva');
 
 select test.login('ruben');
 select test.ok(test.rows('select 1 from public.events') = 0, 'coach B does not see events of team A');

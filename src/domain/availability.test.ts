@@ -2,10 +2,10 @@ import type { Answer, Member } from '@/data/types';
 
 import { availabilityOf, initials, playersOf, summarize } from './availability';
 
-const coach: Member = { id: 'c', name: 'Marta Vega', role: 'coach' };
-const ana: Member = { id: 'a', name: 'Ana Ruiz', role: 'player' };
-const bo: Member = { id: 'b', name: 'Bo de Wit', role: 'player' };
-const cas: Member = { id: 'k', name: 'Cas', role: 'player' };
+const coach: Member = { id: 'c', name: 'Marta Vega', role: 'coach', guardians: [] };
+const ana: Member = { id: 'a', name: 'Ana Ruiz', role: 'player', guardians: [] };
+const bo: Member = { id: 'b', name: 'Bo de Wit', role: 'player', guardians: [] };
+const cas: Member = { id: 'k', name: 'Cas', role: 'player', guardians: [] };
 const members = [coach, ana, bo, cas];
 
 const answers: Answer[] = [

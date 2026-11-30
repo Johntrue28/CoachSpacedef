@@ -1,4 +1,4 @@
-import type { Answer, AnswerStatus, Member } from '@/data/types';
+import type { Answer, AnswerStatus, Me, Member } from '@/data/types';
 
 export type Availability = AnswerStatus | 'none';
 
@@ -35,4 +35,11 @@ export function initials(name: string): string {
   const first = words[0]?.[0] ?? '';
   const last = words.length > 1 ? (words[words.length - 1][0] ?? '') : '';
   return (first + last).toUpperCase();
+}
+
+/** The players the signed-in person answers for: themselves if they are a player, and their children. */
+export function peopleIAnswerFor(me: Me, members: Member[]): { member: Member; child: boolean }[] {
+  const own = me.role === 'player' ? members.filter((member) => member.id === me.memberId) : [];
+  const children = members.filter((member) => me.childIds.includes(member.id));
+  return [...own.map((member) => ({ member, child: false })), ...children.map((member) => ({ member, child: true }))];
 }

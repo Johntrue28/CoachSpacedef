@@ -15,7 +15,7 @@
 | Sign-in | Supabase Auth, six-digit email code | Built; the email cannot carry the code on the free plan's built-in email (O-013) | No passwords (A-003). |
 | Push notifications | Expo push service, sent by a Supabase Edge Function | To build (phase 4) | Works for iOS and Android with one API. |
 | Builds and updates | Expo Application Services: Build, Update, Submit | Later (phase 6) | Cloud builds; no Xcode needed day to day. |
-| Web previews | A free static hosting for preview links (EAS Hosting or Vercel) | Authorised (D-028), not set up | The owner reviews in the browser. |
+| Web previews | EAS Hosting, preview deployments only | In use: `coachspaceproject--demo` and `--dev` (D-033) | The owner reviews in the browser. The web build uses Expo's server output (A-019). |
 | Stores | Apple Developer Program, Google Play Console | Not approved yet (O-005) | Needed for TestFlight and Play testing. |
 | Code and CI | GitHub, GitHub Actions | In place | Checks on every pull request. |
 | Design | Penpot (tokens, components, key screens) | In use | Free. |
@@ -176,7 +176,7 @@ No real personal data in development. Migrations go to development first, then t
 | Devices | Development builds on Android and a borrowed iPhone | Gestures, notifications, safe areas | Per phase, with the owner |
 
 `npm run check` = lint + type check + unit tests + web build. `npm run test:e2e` runs Playwright on the web build
-(`npm run build:web` first). Database tests: `supabase/tests/run.sh`. CI runs all three as separate jobs and
+(`npm run build:web:demo` first; the tests start `expo serve`, because the build is Expo's server output). Database tests: `supabase/tests/run.sh`. CI runs all three as separate jobs and
 must stay under ten minutes.
 
 ## 11. Scale and maintenance
@@ -196,5 +196,6 @@ The target is hundreds of teams, not millions of users. What matters:
   cloud environment; versions of Expo modules come from the list bundled with the SDK.
 - iOS and Android have not been run yet; only the web build has been verified.
 - Live updates and the reminder scheduler are set up on the development project but not yet observed working.
-- Real sign-in waits for an email service that can send the code (O-013).
+- Real sign-in waits for an email service that can send the code (D-032, deferred by the owner).
+- Invitation links use the web app's own address on the web; phone builds need `EXPO_PUBLIC_APP_URL` (the domain, once it exists).
 - Dutch texts will be written by Claude and need a native review.
