@@ -8,7 +8,7 @@
 | | |
 |---|---|
 | Current phase | **1 — Backend and sign-in**: built and checked against the real project; real sign-in blocked by the email question (O-013) |
-| Waiting on the owner | Decide the email for sign-in codes (O-013); create a free Expo account (permanent preview); review phases 0 and 1 in the preview |
+| Waiting on the owner | Email for sign-in codes (D-032): see the price and buy a domain, create the email-service account; review phases 0 and 1 in the permanent preview; go-ahead for phase 2 |
 | Branch | `claude/eager-bohr-jyxsbp` (no pull request open; `main` has only the first skeleton) |
 | Last verified | 30 Nov 2026: `npm run check` (lint, types, 21 unit tests, web build), 7 end-to-end tests, database tests (112 checks) locally **and on the hosted project** (rolled back), integration check against `coachspace-dev` (23 checks, including the real web build). Sign-in by email code itself is not verified: the email does not carry the code yet (O-013) |
 
@@ -18,7 +18,7 @@ Status: ☐ not started · ◐ in progress · ☑ done (owner approved) · ⏸ b
 
 | Phase | Status | Notes |
 |---|---|---|
-| 0 Foundation hardening | ◐ | Built; CI green on PR #1; awaiting owner review. Open: permanent preview host (needs an Expo account) |
+| 0 Foundation hardening | ◐ | Built, including the permanent preview host; CI green on PR #1; awaiting owner review |
 | 1 Backend bring-up and sign-in | ◐ | Project set up, migrations 1–5 applied, sign-in screens and Supabase repository built, integration check passes. Blocked: the code email (O-013). Not done: device builds (needs Expo account) |
 | 2 Teams, joining, roster | ☐ | |
 | 3 Events, availability, Home, Calendar | ☐ | |
@@ -47,7 +47,7 @@ Status: ☐ not started · ◐ in progress · ☑ done (owner approved) · ⏸ b
 | Tests | In place | Jest + Testing Library (21), Playwright on the example-data build (7), database (112), integration against development (23) |
 | CI | Three jobs, green on PR #1 | check (lint, types, unit tests, web build), end-to-end, database. The integration check runs only in the Claude environment (it needs the project's token) |
 | Builds | Web only | iOS and Android never run |
-| Preview | Manual | Private preview page updated on 30 Nov (same link); a permanent preview host waits for an Expo account |
+| Preview | Permanent | https://coachspaceproject--demo.expo.app (example data) and https://coachspaceproject--dev.expo.app (development project; sign-in waits for D-032) |
 | Penpot | 17 phone screens, 8 components, 23 icons | Updates listed in `UX_SPECIFICATION.md` §7 |
 
 ## Session log (newest first; one or two lines each)

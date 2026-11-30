@@ -123,7 +123,7 @@ Claude access through the services' own invitation or key mechanisms.
 | Sign-in code | Auth settings | 6 digits, valid 15 minutes. **Email text not changeable** on the free plan with the built-in email service: the email carries a link, not the code (O-013) |
 | Public app variables | `.env.local` in the Claude environment | Yes (`EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY`); preview host and EAS: not yet |
 | Secrets | Claude environment | Supabase access token saved as a network secret for `api.supabase.com` (the proxy adds it; nobody sees it). The database password is not needed: SQL runs through the Management API |
-| Expo account and project link | expo.dev | No |
-| Preview host | — | No (a manual preview page exists: see `PROGRESS.md`) |
+| Expo account and project link | expo.dev | Yes: organisation `coachspace`, project `@coachspace/coachspaceproject` (owner's account `aaron_john_h`). Access token saved as a network secret for `api.expo.dev` |
+| Preview host | EAS Hosting (preview deployments only, never `--prod`) | Yes: https://coachspaceproject--demo.expo.app (example data) and https://coachspaceproject--dev.expo.app (development project). `npm run preview:demo` / `preview:dev` with `EXPO_TOKEN=proxy-injected` and `NODE_USE_ENV_PROXY=1` |
 | Apple / Google accounts | — | Not approved |
 | Production project | — | Not created |

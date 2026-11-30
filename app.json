@@ -1,7 +1,7 @@
 {
   "expo": {
     "name": "CoachSpace",
-    "slug": "coachspace",
+    "slug": "coachspaceproject",
     "version": "0.1.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
@@ -38,6 +38,12 @@
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
+    },
+    "owner": "coachspace",
+    "extra": {
+      "eas": {
+        "projectId": "a7c8ae59-7cd0-43af-8379-b752addb669d"
+      }
     }
   }
 }

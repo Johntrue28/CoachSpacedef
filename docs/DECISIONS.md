@@ -38,6 +38,8 @@
 | D-029 | 2026-11-15 | From the demo, these come back: notes from last time, the latest announcement pinned on Home, a month view of the calendar, the attendance log. These do not: private chats, the central "+" button, photographs on cards. | — | Owner accepted the recommendations. |
 | D-030 | 2026-11-15 | Example data (seeds, previews, screenshots) uses invented clubs, teams and people, and does not need to be labelled as fictional. | Label every example as fictional | Owner's instruction. Real personal data is still never used. |
 | D-031 | 2026-11-15 | Legal: no entity exists yet; the privacy notice and the question of who is responsible for the data are settled later, before real users. | — | Owner's answer. Recorded as a gate in `ROADMAP.md`. |
+| D-032 | 2026-11-30 | Sign-in codes are sent through a free email-sending service connected to Supabase (option A of O-013). Buying a domain for it is accepted in principle; the purchase itself waits for the owner to see the price. | Supabase Pro; sign-in with a link | Owner's decision. Keeps the code (A-003) and the 20 € budget. |
+| D-033 | 2026-11-30 | Previews are published to Expo hosting as preview deployments under the `coachspace` organisation; no production deployment. | Vercel | Follows D-028; the Expo account is needed anyway for phone builds. |
 
 ### Decisions taken by the architect (the owner delegated them; he can overturn any)
 
@@ -72,6 +74,6 @@
 | O-010 | A domain name for invitation links and the web app | Buy one before the beta (price to be checked when buying); until then links use the preview hosting address. | January 2027 |
 | O-011 | Who is responsible for the data (the founder, a company, the club), privacy notice and terms | Have a professional review a short notice before real users. | Before the beta |
 | O-012 | Who reviews the Dutch texts | A native speaker from the club. | Before the beta |
-| O-013 | **Email for sign-in codes.** On the free plan, Supabase's built-in email cannot show the code (its text cannot be changed) and sends at most 2 emails per hour. Options: (a) a free email-sending service connected to Supabase, ideally with the domain of O-010; (b) Supabase Pro (about 25 $ a month, over the 20 € budget); (c) sign in with a link instead of a code (works only on the web for now and reverses A-003). | (a). Until it is set up, nobody can sign in for real; everything else is built and tested. | Before anyone but Claude signs in |
+| ~~O-013~~ | Decided as D-032. **Email for sign-in codes.** On the free plan, Supabase's built-in email cannot show the code (its text cannot be changed) and sends at most 2 emails per hour. Options: (a) a free email-sending service connected to Supabase, ideally with the domain of O-010; (b) Supabase Pro (about 25 $ a month, over the 20 € budget); (c) sign in with a link instead of a code (works only on the web for now and reverses A-003). | (a). Until it is set up, nobody can sign in for real; everything else is built and tested. | Before anyone but Claude signs in |
 
-Closed: O-002 (D-020), O-006 (D-018), O-007 (D-023), O-008 (D-025), O-009 (D-024).
+Closed: O-013 (D-032), O-002 (D-020), O-006 (D-018), O-007 (D-023), O-008 (D-025), O-009 (D-024).
