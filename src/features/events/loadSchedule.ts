@@ -16,12 +16,12 @@ export interface Schedule {
 /** The team, the signed-in member and the upcoming events with their answer totals. */
 export async function loadSchedule(): Promise<Schedule> {
   const [team, me, members, events] = await Promise.all([
-    repository.getTeam(),
-    repository.getCurrentMember(),
-    repository.listMembers(),
-    repository.listUpcomingEvents(),
+    repository.teams.getTeam(),
+    repository.teams.getCurrentMember(),
+    repository.teams.listMembers(),
+    repository.events.listUpcoming(),
   ]);
-  const answers: Answer[][] = await Promise.all(events.map((event) => repository.listAnswers(event.id)));
+  const answers: Answer[][] = await Promise.all(events.map((event) => repository.events.listAnswers(event.id)));
   return {
     team,
     me,

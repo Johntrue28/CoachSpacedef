@@ -1,6 +1,6 @@
 import type { BottomTabBarProps } from 'expo-router/js-tabs';
 import { CalendarBlankIcon, ChatCircleIcon, HouseIcon, ListIcon, UsersThreeIcon, type Icon } from 'phosphor-react-native';
-import {StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 

@@ -1,6 +1,6 @@
 import { useRouter } from 'expo-router';
 import { MapPinIcon } from 'phosphor-react-native';
-import {StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { AnswerStats } from '@/components/ui/AnswerStats';
@@ -12,12 +12,10 @@ import { Section } from '@/components/ui/Section';
 import { ErrorView, LoadingView } from '@/components/ui/StateView';
 import { Tag } from '@/components/ui/Tag';
 import { Text } from '@/components/ui/Text';
-import { repository } from '@/data';
 import { formatDay, formatDayNumber, formatTime, formatWeekday } from '@/domain/format';
 import { useEventText } from '@/features/events/eventText';
-import { loadSchedule } from '@/features/events/loadSchedule';
+import { useLastReminder, useRemindUnanswered, useSchedule } from '@/features/events/hooks';
 import { useNow } from '@/hooks/useNow';
-import { useQuery } from '@/hooks/useQuery';
 import { color, space } from '@/theme/tokens';
 import { Touchable } from '@/components/ui/Touchable';
 
@@ -27,13 +25,12 @@ export default function HomeScreen() {
   const router = useRouter();
   const now = useNow();
   const text = useEventText();
-  const schedule = useQuery('schedule', loadSchedule);
+  const schedule = useSchedule();
   const nextId = schedule.data?.upcoming[0]?.event.id;
-  const reminder = useQuery(`reminder:${nextId}`, () =>
-    nextId ? repository.getLastReminder(nextId) : Promise.resolve(null),
-  );
+  const reminder = useLastReminder(nextId);
+  const remind = useRemindUnanswered();
 
-  if (schedule.error) return <ErrorView onRetry={schedule.reload} />;
+  if (schedule.isError) return <ErrorView onRetry={() => schedule.refetch()} />;
   if (!schedule.data) return <LoadingView />;
 
   const { team, me, upcoming } = schedule.data;
@@ -94,10 +91,18 @@ export default function HomeScreen() {
             {`${t('home.reminded')} · ${formatTime(reminder.data, text.locale)}`}
           </Text>
         ) : (
-          <Button
-            label={t('home.remind', { count: next.summary.none })}
-            onPress={() => repository.remindUnanswered(next.event.id)}
-          />
+          <View style={styles.action}>
+            <Button
+              label={t('home.remind', { count: next.summary.none })}
+              disabled={remind.isPending}
+              onPress={() => remind.mutate(next.event.id)}
+            />
+            {remind.isError ? (
+              <Text variant="bodyStrong" color="inverse" accessibilityLiveRegion="polite">
+                {t('common.actionFailed')}
+              </Text>
+            ) : null}
+          </View>
         )}
       </View>
       <Section label={t('home.thisWeek')}>
@@ -130,4 +135,5 @@ const styles = StyleSheet.create({
   when: { gap: space[8] },
   place: { flexDirection: 'row', alignItems: 'center', gap: space[8] },
   empty: { paddingVertical: space[16] },
+  action: { gap: space[8] },
 });

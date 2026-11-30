@@ -5,24 +5,26 @@ import { PersonRow } from '@/components/ui/PersonRow';
 import { Screen, ScreenHeader } from '@/components/ui/Screen';
 import { Section } from '@/components/ui/Section';
 import { ErrorView, LoadingView } from '@/components/ui/StateView';
-import { repository, type Member } from '@/data';
+import type { Member } from '@/data';
 import { playersOf } from '@/domain/availability';
-import { useQuery } from '@/hooks/useQuery';
-
-async function loadTeam() {
-  const [team, me, members] = await Promise.all([repository.getTeam(), repository.getCurrentMember(), repository.listMembers()]);
-  return { team, me, members };
-}
+import { useMe, useMembers, useTeam } from '@/features/team/hooks';
 
 /** The people in the team: coaches first, then players. */
 export default function TeamScreen() {
   const { t } = useTranslation();
-  const query = useQuery('team', loadTeam);
+  const teamQuery = useTeam();
+  const meQuery = useMe();
+  const membersQuery = useMembers();
+  const queries = [teamQuery, meQuery, membersQuery];
 
-  if (query.error) return <ErrorView onRetry={query.reload} />;
-  if (!query.data) return <LoadingView />;
+  if (queries.some((query) => query.isError)) {
+    return <ErrorView onRetry={() => queries.forEach((query) => query.refetch())} />;
+  }
+  if (!teamQuery.data || !meQuery.data || !membersQuery.data) return <LoadingView />;
 
-  const { team, me, members } = query.data;
+  const team = teamQuery.data;
+  const me = meQuery.data;
+  const members = membersQuery.data;
   const players = playersOf(members);
   const coaches = members.filter((member) => member.role !== 'player');
   const playerDetail = (player: Member) =>

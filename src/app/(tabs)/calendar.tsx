@@ -9,8 +9,8 @@ import { ErrorView, LoadingView } from '@/components/ui/StateView';
 import { Text } from '@/components/ui/Text';
 import { formatDayNumber, formatMonth, formatWeekday } from '@/domain/format';
 import { useEventText } from '@/features/events/eventText';
-import { loadSchedule, type ScheduledEvent } from '@/features/events/loadSchedule';
-import { useQuery } from '@/hooks/useQuery';
+import { useSchedule } from '@/features/events/hooks';
+import type { ScheduledEvent } from '@/features/events/loadSchedule';
 import { space } from '@/theme/tokens';
 
 /** Every upcoming event, grouped by month. */
@@ -18,9 +18,9 @@ export default function CalendarScreen() {
   const { t } = useTranslation();
   const router = useRouter();
   const text = useEventText();
-  const schedule = useQuery('schedule', loadSchedule);
+  const schedule = useSchedule();
 
-  if (schedule.error) return <ErrorView onRetry={schedule.reload} />;
+  if (schedule.isError) return <ErrorView onRetry={() => schedule.refetch()} />;
   if (!schedule.data) return <LoadingView />;
 
   const months = new Map<string, ScheduledEvent[]>();

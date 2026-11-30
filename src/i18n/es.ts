@@ -9,11 +9,11 @@ export const es: Translations = {
     errorTitle: 'Algo ha fallado',
     errorBody: 'No hemos podido cargar esto. Inténtalo de nuevo.',
     retry: 'Reintentar',
+    actionFailed: 'Algo ha fallado. Inténtalo de nuevo.',
     you: 'tú',
   },
   eventType: { training: 'Entrenamiento', match: 'Partido', tournament: 'Torneo' },
   answer: { in: 'Viene', out: 'No viene', none: 'Sin respuesta' },
-  reason: { school: 'Estudios o trabajo', away: 'Fuera', other: 'Otro' },
   home: {
     title: 'Hoy',
     next: 'Siguiente',
@@ -58,9 +58,5 @@ export const es: Translations = {
     title: 'Más',
     you: 'Tú',
     language: 'Idioma',
-    english: 'English',
-    spanish: 'Español',
-    demoTitle: 'Datos de prueba',
-    demoBody: 'Esta versión usa datos ficticios en este dispositivo. No se guarda ni se envía nada a nadie.',
   },
 };

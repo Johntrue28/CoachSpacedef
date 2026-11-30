@@ -2,8 +2,9 @@ import type { Repository } from '../repository';
 import type { Answer, Member, Message, TeamEvent } from '../types';
 
 /**
- * Fictional data kept in memory. Nothing is saved or sent anywhere: a reload starts again.
- * All names are invented. Dates are built from "now" so the demo never looks out of date.
+ * Example data kept in memory, used for previews and interface tests (A-013). Nothing is saved or sent
+ * anywhere: a reload starts again. All people and teams are invented. Dates are built from "now" so the
+ * example never looks out of date.
  */
 
 function at(daysFromToday: number, hours: number, minutes = 0): string {
@@ -57,12 +58,12 @@ const answers: Answer[] = [
   ...['m-lars', 'm-milan', 'm-finn', 'm-jesse', 'm-thijs', 'm-adam', 'm-ruben', 'm-koen', 'm-iker'].map(
     (memberId): Answer => ({ eventId: 'e-1', memberId, status: 'in' }),
   ),
-  { eventId: 'e-1', memberId: 'm-daan', status: 'out', reason: 'school' },
-  { eventId: 'e-1', memberId: 'm-pablo', status: 'out', reason: 'away' },
+  { eventId: 'e-1', memberId: 'm-daan', status: 'out' },
+  { eventId: 'e-1', memberId: 'm-pablo', status: 'out' },
   ...['m-lars', 'm-milan', 'm-finn', 'm-hugo', 'm-koen'].map(
     (memberId): Answer => ({ eventId: 'e-2', memberId, status: 'in' }),
   ),
-  { eventId: 'e-2', memberId: 'm-iker', status: 'out', reason: 'other' },
+  { eventId: 'e-2', memberId: 'm-iker', status: 'out' },
   ...['m-lars', 'm-jesse', 'm-adam', 'm-noah'].map((memberId): Answer => ({ eventId: 'e-3', memberId, status: 'in' })),
 ];
 
@@ -75,59 +76,65 @@ const messages: Message[] = [
 ];
 
 const reminders = new Map<string, string>();
-const listeners = new Set<() => void>();
 
-function changed() {
-  listeners.forEach((listener) => listener());
-}
+/** Simulates a network round trip so loading states are visible and tested. */
+const latency = () => new Promise<void>((resolve) => setTimeout(resolve, 150));
 
 export const demoRepository: Repository = {
-  async getTeam() {
-    return team;
+  teams: {
+    async getTeam() {
+      await latency();
+      return team;
+    },
+    async getCurrentMember() {
+      await latency();
+      return members[0];
+    },
+    async listMembers() {
+      await latency();
+      return [...members];
+    },
   },
-  async getCurrentMember() {
-    return members[0];
+  events: {
+    async listUpcoming() {
+      await latency();
+      const now = Date.now();
+      return events
+        .filter((event) => new Date(event.endsAt).getTime() > now)
+        .sort((a, b) => a.startsAt.localeCompare(b.startsAt));
+    },
+    async get(id) {
+      await latency();
+      return events.find((event) => event.id === id) ?? null;
+    },
+    async listAnswers(eventId) {
+      await latency();
+      return answers.filter((answer) => answer.eventId === eventId);
+    },
+    async getLastReminder(eventId) {
+      await latency();
+      return reminders.get(eventId) ?? null;
+    },
+    async remindUnanswered(eventId) {
+      await latency();
+      // Example data only records the moment; nobody receives anything.
+      reminders.set(eventId, new Date().toISOString());
+    },
   },
-  async listMembers() {
-    return [...members];
-  },
-  async listUpcomingEvents() {
-    const now = Date.now();
-    return events
-      .filter((event) => new Date(event.endsAt).getTime() > now)
-      .sort((a, b) => a.startsAt.localeCompare(b.startsAt));
-  },
-  async getEvent(id) {
-    return events.find((event) => event.id === id) ?? null;
-  },
-  async listAnswers(eventId) {
-    return answers.filter((answer) => answer.eventId === eventId);
-  },
-  async getLastReminder(eventId) {
-    return reminders.get(eventId) ?? null;
-  },
-  async remindUnanswered(eventId) {
-    // Demo only: records the moment. No notification exists yet.
-    reminders.set(eventId, new Date().toISOString());
-    changed();
-  },
-  async listMessages() {
-    return [...messages];
-  },
-  async sendMessage(text) {
-    messages.push({
-      id: `c-${messages.length}`,
-      authorId: members[0].id,
-      kind: 'message',
-      sentAt: new Date().toISOString(),
-      text,
-    });
-    changed();
-  },
-  subscribe(listener) {
-    listeners.add(listener);
-    return () => {
-      listeners.delete(listener);
-    };
+  messages: {
+    async list() {
+      await latency();
+      return [...messages];
+    },
+    async send(text) {
+      await latency();
+      messages.push({
+        id: `c-${messages.length}`,
+        authorId: members[0].id,
+        kind: 'message',
+        sentAt: new Date().toISOString(),
+        text,
+      });
+    },
   },
 };

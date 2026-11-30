@@ -1,5 +1,5 @@
 import { CaretRightIcon } from 'phosphor-react-native';
-import {StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { color, space } from '@/theme/tokens';
 

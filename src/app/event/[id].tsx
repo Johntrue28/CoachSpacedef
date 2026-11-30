@@ -14,24 +14,13 @@ import { ErrorView, LoadingView } from '@/components/ui/StateView';
 import { Tag } from '@/components/ui/Tag';
 import { Text } from '@/components/ui/Text';
 import { TopBar } from '@/components/ui/TopBar';
-import { repository, type Member } from '@/data';
-import { availabilityOf, playersOf, summarize, type Availability } from '@/domain/availability';
+import type { Member } from '@/data';
+import { availabilityOf, playersOf, type Availability } from '@/domain/availability';
 import { formatDay, formatTime } from '@/domain/format';
 import { useEventText } from '@/features/events/eventText';
+import { useEventDetail, useRemindUnanswered } from '@/features/events/hooks';
 import { useNow } from '@/hooks/useNow';
-import { useQuery } from '@/hooks/useQuery';
 import { color, space } from '@/theme/tokens';
-
-async function loadEvent(id: string) {
-  const [team, event, members, answers, lastReminder] = await Promise.all([
-    repository.getTeam(),
-    repository.getEvent(id),
-    repository.listMembers(),
-    repository.listAnswers(id),
-    repository.getLastReminder(id),
-  ]);
-  return { team, event, members, answers, lastReminder };
-}
 
 /** Coach view of one event: who is coming, who is not, who has not answered. */
 export default function EventScreen() {
@@ -40,29 +29,36 @@ export default function EventScreen() {
   const router = useRouter();
   const now = useNow();
   const text = useEventText();
-  const query = useQuery(`event:${id}`, () => loadEvent(id));
+  const query = useEventDetail(id);
+  const remind = useRemindUnanswered();
 
   const back = () => (router.canGoBack() ? router.back() : router.replace('/'));
 
-  if (query.error) return <ErrorView onRetry={query.reload} />;
+  if (query.isError) return <ErrorView onRetry={() => query.refetch()} />;
   if (!query.data) return <LoadingView />;
 
-  const { team, event, members, answers, lastReminder } = query.data;
+  const { team, event, members, answers, lastReminder, summary } = query.data;
   if (!event) return <ErrorView onRetry={back} />;
 
-  const summary = summarize(members, answers);
   const players = playersOf(members);
   const group = (answer: Availability) => players.filter((player) => availabilityOf(player, answers) === answer);
   const detail = (player: Member) => {
-    const reason = answers.find((answer) => answer.memberId === player.id)?.reason;
-    if (reason) return t(`reason.${reason}`);
     return [player.number !== undefined ? `#${player.number}` : undefined, player.position].filter(Boolean).join(' · ');
   };
 
   const footer =
     summary.none > 0 && !lastReminder ? (
       <View style={styles.footer}>
-        <Button label={t('home.remind', { count: summary.none })} onPress={() => repository.remindUnanswered(event.id)} />
+        <Button
+          label={t('home.remind', { count: summary.none })}
+          disabled={remind.isPending}
+          onPress={() => remind.mutate(event.id)}
+        />
+        {remind.isError ? (
+          <Text variant="bodyStrong" accessibilityLiveRegion="polite">
+            {t('common.actionFailed')}
+          </Text>
+        ) : null}
       </View>
     ) : undefined;
 
@@ -126,6 +122,7 @@ const styles = StyleSheet.create({
   place: { flexDirection: 'row', alignItems: 'center', gap: space[8] },
   shrink: { flexShrink: 1 },
   footer: {
+    gap: space[8],
     paddingHorizontal: space[20],
     paddingTop: space[12],
     paddingBottom: space[32],

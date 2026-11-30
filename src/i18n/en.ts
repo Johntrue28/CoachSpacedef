@@ -1,4 +1,4 @@
-/** English is the source language. Every key must also exist in es.ts (checked by TypeScript). */
+/** English is the source language. Every key must also exist in es.ts and nl.ts (checked by TypeScript). */
 export const en = {
   tabs: { home: 'Home', calendar: 'Calendar', team: 'Team', chat: 'Chat', more: 'More' },
   role: { coach: 'Coach', assistantCoach: 'Assistant coach', player: 'Player' },
@@ -8,11 +8,11 @@ export const en = {
     errorTitle: 'Something went wrong',
     errorBody: 'We could not load this. Try again.',
     retry: 'Try again',
+    actionFailed: 'Something went wrong. Try again.',
     you: 'you',
   },
   eventType: { training: 'Training', match: 'Match', tournament: 'Tournament' },
   answer: { in: 'In', out: 'Out', none: 'No reply' },
-  reason: { school: 'School or work', away: 'Away', other: 'Other' },
   home: {
     title: 'Today',
     next: 'Next',
@@ -57,10 +57,6 @@ export const en = {
     title: 'More',
     you: 'You',
     language: 'Language',
-    english: 'English',
-    spanish: 'Español',
-    demoTitle: 'Demo data',
-    demoBody: 'This build uses fictional data on this device. Nothing is saved or sent to anyone.',
   },
 } as const;
 

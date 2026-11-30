@@ -1,6 +1,6 @@
 import { PaperPlaneRightIcon } from 'phosphor-react-native';
 import { useState } from 'react';
-import {KeyboardAvoidingView, Platform, StyleSheet, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, StyleSheet, TextInput, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { Divider } from '@/components/ui/Divider';
@@ -8,47 +8,52 @@ import { Screen, ScreenHeader } from '@/components/ui/Screen';
 import { ErrorView, LoadingView } from '@/components/ui/StateView';
 import { Tag } from '@/components/ui/Tag';
 import { Text } from '@/components/ui/Text';
-import { repository } from '@/data';
 import { formatDay, formatTime } from '@/domain/format';
-import { useQuery } from '@/hooks/useQuery';
+import { useMessages, useSendMessage } from '@/features/chat/hooks';
+import { useMe, useMembers, useTeam } from '@/features/team/hooks';
 import { useLanguage, dateLocale } from '@/i18n';
 import { color, space, touchTarget, type } from '@/theme/tokens';
 import { Touchable } from '@/components/ui/Touchable';
-
-async function loadChat() {
-  const [team, me, members, messages] = await Promise.all([
-    repository.getTeam(),
-    repository.getCurrentMember(),
-    repository.listMembers(),
-    repository.listMessages(),
-  ]);
-  return { team, me, members, messages };
-}
 
 /** Team chat: the latest announcement on top, then the conversation and the composer. */
 export default function ChatScreen() {
   const { t } = useTranslation();
   const locale = dateLocale[useLanguage()];
-  const query = useQuery('chat', loadChat);
+  const teamQuery = useTeam();
+  const meQuery = useMe();
+  const membersQuery = useMembers();
+  const messagesQuery = useMessages();
+  const sendMessage = useSendMessage();
   const [draft, setDraft] = useState('');
+  const queries = [teamQuery, meQuery, membersQuery, messagesQuery];
 
-  if (query.error) return <ErrorView onRetry={query.reload} />;
-  if (!query.data) return <LoadingView />;
+  if (queries.some((query) => query.isError)) {
+    return <ErrorView onRetry={() => queries.forEach((query) => query.refetch())} />;
+  }
+  if (!teamQuery.data || !meQuery.data || !membersQuery.data || !messagesQuery.data) return <LoadingView />;
 
-  const { team, me, members, messages } = query.data;
+  const team = teamQuery.data;
+  const me = meQuery.data;
+  const members = membersQuery.data;
+  const messages = messagesQuery.data;
   const nameOf = (id: string) => members.find((member) => member.id === id)?.name ?? '';
   const announcement = messages.filter((message) => message.kind === 'announcement').at(-1);
   const conversation = messages.filter((message) => message.kind === 'message');
-  const canSend = draft.trim().length > 0;
+  const canSend = draft.trim().length > 0 && !sendMessage.isPending;
   const send = () => {
     if (!canSend) return;
-    repository.sendMessage(draft.trim());
-    setDraft('');
+    // The draft is cleared only once the message is sent, so a failure loses nothing.
+    sendMessage.mutate(draft.trim(), { onSuccess: () => setDraft('') });
   };
 
   const composer = (
     <View>
       <Divider />
+      {sendMessage.isError ? (
+        <Text variant="bodyStrong" style={styles.sendError} accessibilityLiveRegion="polite">
+          {t('common.actionFailed')}
+        </Text>
+      ) : null}
       <View style={styles.composer}>
         <TextInput
           accessibilityLabel={t('chat.placeholder')}
@@ -114,6 +119,7 @@ export default function ChatScreen() {
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
+  sendError: { paddingHorizontal: space[20], paddingTop: space[8] },
   announcement: { backgroundColor: color.bg.inverse, paddingHorizontal: space[20], paddingVertical: space[16], gap: space[8] },
   messages: { paddingHorizontal: space[20], paddingVertical: space[16], gap: space[12] },
   message: { maxWidth: '80%', padding: space[12], gap: space[4] },

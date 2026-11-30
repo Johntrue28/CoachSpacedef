@@ -3,8 +3,6 @@
 export type Role = 'coach' | 'assistantCoach' | 'player';
 export type EventType = 'training' | 'match' | 'tournament';
 export type AnswerStatus = 'in' | 'out';
-/** Absence reasons are a fixed list: no free text, so no health details are collected (proposal O-009). */
-export type AbsenceReason = 'school' | 'away' | 'other';
 
 export interface Team {
   id: string;
@@ -38,7 +36,6 @@ export interface Answer {
   eventId: string;
   memberId: string;
   status: AnswerStatus;
-  reason?: AbsenceReason;
 }
 
 export interface Message {
