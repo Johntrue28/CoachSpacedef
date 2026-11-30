@@ -126,6 +126,13 @@ note in More, font imports through the package index, template colours in `app.j
   ids. A collision once made "Approve" act on the wrong request.
 - **Screens behind the current one stay in the web page.** In browser tests, press the visible control
   (`.filter({ visible: true })`) or scope it to a named group.
+- **Example data hands out copies.** Its reads return copies of its rows, as a network would; returning the
+  live objects let TanStack Query see "no change" after a mutation and kept showing stale screens.
+- **The example data must behave like the database.** "Cancel this and following" deletes later events nobody
+  answered (the database function's rule); the example data first only marked them cancelled, and only the
+  integration check against the real project caught it. When writing a demo operation, read the SQL.
+- **Unit tests mock Reanimated in `jest.setup.js`** (its own mock needs native parts) and render gesture
+  components inside `GestureHandlerRootView`.
 - **TypeScript 6 includes no global types by default:** test globals come from `"types": ["jest"]` in
   `tsconfig.json`; end-to-end files are excluded from the app's type check.
 - **New Supabase projects grant no table privileges by default** (migration 5 fixes it; the test shim mirrors it).

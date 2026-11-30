@@ -165,6 +165,61 @@ try {
   check((await coach.client.from('teams').update({ chat_mode: 'coaches_only', reminder_hours: 48 }).eq('id', teamId).select('id')).data?.length === 1, 'the coach changes the team settings');
   check(Boolean((await parent.client.from('messages').insert({ team_id: teamId, author_id: parent.id, body: 'Hi' })).error), 'with the chat closed, a parent cannot write');
   check((await parent.client.from('teams').update({ name: 'Hacked' }).eq('id', teamId).select('id')).data?.length === 0, 'a parent cannot change the team');
+  // Phase 3: events, weekly series, answers (the parent is still the guardian of QA Child here)
+  const inDays = (days, hour) => {
+    const date = new Date();
+    date.setUTCDate(date.getUTCDate() + days);
+    date.setUTCHours(hour, 0, 0, 0);
+    return date.toISOString();
+  };
+  const match = await coach.client
+    .from('events')
+    .insert({ team_id: teamId, type: 'match', title: 'QA Rivals', starts_at: inDays(3, 16), ends_at: inDays(3, 18), place: 'QA Hall', venue: 'home', created_by: coach.id })
+    .select('id')
+    .single();
+  check(!match.error && match.data, 'the coach creates a match');
+  const matchId = match.data.id;
+  check((await parent.client.from('events').select('id')).data?.length === 1, 'the parent sees the team’s event');
+  check((await other.client.from('events').select('id')).data?.length === 0, 'another account sees no events');
+  check(
+    Boolean((await parent.client.from('events').insert({ team_id: teamId, type: 'training', starts_at: inDays(4, 16), ends_at: inDays(4, 17) }).select('id')).error),
+    'a parent cannot create events',
+  );
+  check(!(await parent.client.from('availability').upsert({ event_id: matchId, member_id: added.data.id, answer: 'in' }, { onConflict: 'event_id,member_id' })).error, 'the parent answers for their child');
+  check((await coach.client.from('availability').select('answer, answered_by').eq('event_id', matchId)).data?.[0]?.answered_by === parent.id, 'the answer records who gave it');
+  check(Boolean((await other.client.from('availability').upsert({ event_id: matchId, member_id: added.data.id, answer: 'out' })).error), 'another account cannot answer');
+  check((await parent.client.from('availability').delete().eq('event_id', matchId).select('member_id')).data?.length === 0, 'a parent cannot clear an answer');
+  check((await coach.client.from('availability').delete().eq('event_id', matchId).select('member_id')).data?.length === 1, 'the coach clears an answer');
+  check(!(await coach.client.from('availability').upsert({ event_id: matchId, member_id: added.data.id, answer: 'out' }, { onConflict: 'event_id,member_id' })).error, 'the coach records an answer for a player');
+  check((await parent.client.from('events').update({ status: 'cancelled' }).eq('id', matchId).select('id')).data?.length === 0, 'a parent cannot cancel an event');
+
+  const firstDay = inDays(7, 12).slice(0, 10);
+  const lastDay = inDays(7 + 27, 12).slice(0, 10);
+  const weekday = ((new Date(`${firstDay}T12:00:00Z`).getUTCDay() + 6) % 7) + 1;
+  const series = await coach.client.rpc('create_event_series', {
+    p_team: teamId, p_type: 'training', p_title: '', p_weekdays: [weekday], p_start_time: '18:00',
+    p_duration_minutes: 90, p_place: 'QA Gym', p_starts_on: firstDay, p_ends_on: lastDay,
+  });
+  check(!series.error && series.data, `the coach creates a weekly training${series.error ? `: ${series.error.message}` : ''}`);
+  const sessions = (await coach.client.from('events').select('id, starts_at').eq('series_id', series.data).order('starts_at')).data ?? [];
+  check(sessions.length === 4, 'four weeks make four trainings');
+  check(Boolean((await parent.client.rpc('create_event_series', {
+    p_team: teamId, p_type: 'training', p_title: '', p_weekdays: [weekday], p_start_time: '18:00',
+    p_duration_minutes: 90, p_place: 'QA Gym', p_starts_on: firstDay, p_ends_on: lastDay,
+  })).error), 'a parent cannot create a series');
+  if (sessions.length === 4) {
+    check((await coach.client.from('events').update({ place: 'QA Gym, court 2', detached: true }).eq('id', sessions[2].id).select('id')).data?.length === 1, 'the coach changes one training on its own');
+    const moved = await coach.client.rpc('update_following_events', { p_event: sessions[1].id, p_start_time: '19:00', p_duration_minutes: 90, p_place: 'QA Gym' });
+    check(moved.data === 2, 'changing “this and following” skips the training changed on its own');
+    const after = (await coach.client.from('events').select('place').eq('series_id', series.data).order('starts_at')).data ?? [];
+    check(after[2]?.place === 'QA Gym, court 2', 'the training changed on its own keeps its change');
+    const cancelled = await coach.client.rpc('cancel_following_events', { p_event: sessions[2].id });
+    check(cancelled.data === 2, 'the coach cancels this and the following (the unanswered later one is removed)');
+    check(Boolean((await parent.client.rpc('cancel_following_events', { p_event: sessions[0].id })).error) || (await parent.client.rpc('cancel_following_events', { p_event: sessions[0].id })).data === 0, 'a parent cannot cancel a series');
+  }
+  const second = await coach.client.from('members').insert({ team_id: teamId, role: 'player', display_name: 'QA Second', number: 9, position: 'forward' }).select('id').single();
+  const secondId = second.data?.id;
+
   const coachLink = await coach.client.from('team_invites').insert({ team_id: teamId, kind: 'coach', created_by: coach.id, expires_at: new Date(Date.now() + 864e5).toISOString() }).select('token').single();
   await other.client.from('profiles').update({ display_name: 'QA Assistant' }).eq('user_id', other.id);
   check((await other.client.rpc('request_to_join', { p_token: coachLink.data.token })).data === null, 'a coach invitation makes an assistant coach at once');
@@ -193,7 +248,24 @@ try {
     await page.goto(`${appOrigin}/`);
     await page.getByRole('heading', { name: 'Today' }).waitFor({ timeout: 15000 });
     check(await page.getByText('QA Team · Coach').first().isVisible(), 'the app opens on Home with the real team');
-    check(await page.getByText('No events yet').isVisible(), 'a new team shows the empty Home');
+    check(await page.getByText('QA Rivals').first().isVisible(), 'Home shows the next event from the database');
+    await page.getByRole('button', { name: /QA Rivals/ }).first().click();
+    await page.getByRole('heading', { name: 'QA Rivals' }).waitFor({ timeout: 10000 });
+    await page.getByRole('button', { name: /QA Second/ }).filter({ visible: true }).click();
+    await page.getByRole('radio', { name: 'In' }).filter({ visible: true }).click();
+    await page.getByText('In · 1').filter({ visible: true }).waitFor({ timeout: 10000 });
+    // The screen shows the answer at once; the database write follows within moments.
+    let recorded = null;
+    for (let attempt = 0; attempt < 20 && recorded !== 'in'; attempt += 1) {
+      if (attempt > 0) await new Promise((resolve) => setTimeout(resolve, 500));
+      recorded = (await coach.client.from('availability').select('answer').eq('event_id', matchId).eq('member_id', secondId)).data?.[0]?.answer ?? null;
+    }
+    check(recorded === 'in', 'an answer the coach records in the app is stored in the database');
+    await page.getByRole('button', { name: 'Back' }).filter({ visible: true }).click();
+    await page.getByRole('tab', { name: 'Calendar' }).click();
+    await page.getByRole('button', { name: /QA Gym/ }).first().waitFor({ timeout: 10000 });
+    const trainingRows = await page.getByRole('button', { name: /QA Gym/ }).filter({ visible: true }).count();
+    check(trainingRows === 3, `the calendar lists the weekly trainings, the cancelled one marked${trainingRows === 3 ? '' : ` (found ${trainingRows})`}`);
     await page.getByRole('tab', { name: 'Chat' }).click();
     await page.getByText('Hello team').last().waitFor({ timeout: 10000 });
     check(true, 'the chat shows the message stored in the database');
@@ -214,6 +286,7 @@ try {
     await page.screenshot({ path: 'test-results/integration-failure.png' }).catch(() => {});
     const text = await page.locator('body').innerText().catch(() => '');
     console.log(`  the page showed: ${text.replace(/\s+/g, ' ').slice(0, 400)}`);
+    if (process.env.INTEGRATION_DEBUG) console.log(await page.locator('body').ariaSnapshot().catch(() => ''));
   }
 } finally {
   await browser?.close();

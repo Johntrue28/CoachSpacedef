@@ -3,6 +3,7 @@ import { summarize, type AvailabilitySummary } from '@/domain/availability';
 
 export interface ScheduledEvent {
   event: TeamEvent;
+  answers: Answer[];
   summary: AvailabilitySummary;
 }
 
@@ -23,6 +24,6 @@ export async function loadSchedule(teamId: string): Promise<Schedule> {
   return {
     me,
     members,
-    upcoming: events.map((event, index) => ({ event, summary: summarize(members, answers[index]) })),
+    upcoming: events.map((event, index) => ({ event, answers: answers[index], summary: summarize(members, answers[index]) })),
   };
 }

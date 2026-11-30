@@ -4,6 +4,7 @@ import { Stack, useRouter, type ErrorBoundaryProps } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { restoreLanguage } from '@/i18n';
 import { ErrorView, LoadingView } from '@/components/ui/StateView';
@@ -37,11 +38,13 @@ export default function RootLayout() {
   if ((!loaded && !error) || !languageReady) return null;
 
   return (
-    <QueryClientProvider client={queryClient}>
-      <AuthProvider>
-        <RootStack />
-      </AuthProvider>
-    </QueryClientProvider>
+    <GestureHandlerRootView style={{ flex: 1 }}>
+      <QueryClientProvider client={queryClient}>
+        <AuthProvider>
+          <RootStack />
+        </AuthProvider>
+      </QueryClientProvider>
+    </GestureHandlerRootView>
   );
 }
 
@@ -67,7 +70,9 @@ function RootStack() {
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: color.bg.default } }}>
         <Stack.Protected guard={stage === 'ready'}>
           <Stack.Screen name="(tabs)" />
-          <Stack.Screen name="event/[id]" />
+          <Stack.Screen name="event/[id]/index" />
+          <Stack.Screen name="event/[id]/edit" />
+          <Stack.Screen name="event/new" />
           <Stack.Screen name="team/switch" options={{ presentation: 'modal' }} />
           <Stack.Screen name="team/new" />
           <Stack.Screen name="team/settings" />

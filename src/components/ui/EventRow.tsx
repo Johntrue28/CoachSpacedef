@@ -14,15 +14,17 @@ interface EventRowProps {
   /** Shown as a tag before the title (match, tournament). */
   tag?: string;
   meta: string;
+  /** A cancelled event stays listed for a while, marked as such. */
+  cancelledLabel?: string;
   onPress: () => void;
 }
 
 /** One event in a list. The whole row is the touch target. */
-export function EventRow({ weekday, day, title, tag, meta, onPress }: EventRowProps) {
+export function EventRow({ weekday, day, title, tag, meta, cancelledLabel, onPress }: EventRowProps) {
   return (
     <Touchable
       accessibilityRole="button"
-      accessibilityLabel={[tag, title, weekday, day, meta].filter(Boolean).join(', ')}
+      accessibilityLabel={[cancelledLabel, tag, title, weekday, day, meta].filter(Boolean).join(', ')}
       onPress={onPress}
       style={styles.base}>
       <View style={styles.date}>
@@ -33,12 +35,13 @@ export function EventRow({ weekday, day, title, tag, meta, onPress }: EventRowPr
       </View>
       <View style={styles.info}>
         <View style={styles.titleRow}>
+          {cancelledLabel ? <Tag variant="outline" label={cancelledLabel} /> : null}
           {tag ? <Tag label={tag} /> : null}
           <Text variant="title" numberOfLines={1} style={styles.title}>
             {title}
           </Text>
         </View>
-        <Text color="muted" numberOfLines={2}>
+        <Text color="muted" numberOfLines={2} style={cancelledLabel ? styles.struck : undefined}>
           {meta}
         </Text>
       </View>
@@ -53,4 +56,5 @@ const styles = StyleSheet.create({
   info: { flex: 1, gap: space[4] },
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: space[8] },
   title: { flexShrink: 1 },
+  struck: { textDecorationLine: 'line-through' },
 });

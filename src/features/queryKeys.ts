@@ -10,6 +10,11 @@ export const queryKeys = {
   invitePreview: (token: string) => ['invitePreview', token] as const,
   schedule: (teamId: string) => ['schedule', teamId] as const,
   event: (id: string) => ['event', id] as const,
+  /** Prefix of every event, to invalidate them all. */
+  eventAll: ['event'] as const,
+  calendar: (teamId: string, from: string, to: string) => ['calendar', teamId, from, to] as const,
+  /** Prefix of every calendar range of a team, to invalidate them all. */
+  calendarAll: (teamId: string) => ['calendar', teamId] as const,
   reminder: (eventId: string) => ['reminder', eventId] as const,
   messages: (teamId: string) => ['messages', teamId] as const,
 };

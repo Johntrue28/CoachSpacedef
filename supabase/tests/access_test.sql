@@ -178,6 +178,13 @@ select test.refused(
   format('update public.availability set answer = ''out'' where event_id = %L and member_id = %L', test.id('event'), test.id('lars_member')),
   'guardian changes another player''s answer');
 select test.ok(test.rows('select 1 from public.availability') = 2, 'the team sees who is coming');
+select test.refused(format('delete from public.availability where event_id = %L and member_id = %L', test.id('event'), test.id('daan')), 'a guardian clears an answer');
+select test.login('marta');
+delete from public.availability where event_id = test.id('event') and member_id = test.id('daan');
+select test.ok(test.rows(format('select 1 from public.availability where member_id = %L', test.id('daan'))) = 0, 'a coach clears an answer');
+insert into public.availability (event_id, member_id, answer) values (test.id('event'), test.id('daan'), 'in');
+select test.ok((select answered_by from public.availability where member_id = test.id('daan')) = test.id('marta'), 'a coach records an answer for a player');
+select test.login('eva');
 
 select test.login('ruben');
 select test.ok(test.rows('select 1 from public.events') = 0, 'coach B does not see events of team A');

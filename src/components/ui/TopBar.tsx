@@ -1,4 +1,4 @@
-import { CaretLeftIcon } from 'phosphor-react-native';
+import { CaretLeftIcon, type Icon } from 'phosphor-react-native';
 import { StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -9,7 +9,18 @@ import { Text } from './Text';
 import { Touchable } from './Touchable';
 
 /** Back button and a context label, for screens opened on top of the tabs. */
-export function TopBar({ title, onBack, tone = 'light' }: { title: string; onBack: () => void; tone?: 'light' | 'dark' }) {
+export function TopBar({
+  title,
+  onBack,
+  tone = 'light',
+  action,
+}: {
+  title: string;
+  onBack: () => void;
+  tone?: 'light' | 'dark';
+  /** One action on the right (Edit), as an icon with a spoken name. */
+  action?: { label: string; icon: Icon; onPress: () => void };
+}) {
   const insets = useSafeAreaInsets();
   const { t } = useTranslation();
   const dark = tone === 'dark';
@@ -26,7 +37,13 @@ export function TopBar({ title, onBack, tone = 'light' }: { title: string; onBac
       <Text variant="label" color={dark ? 'inverseMuted' : 'muted'} numberOfLines={1} style={styles.title}>
         {title}
       </Text>
-      <View style={styles.back} />
+      {action ? (
+        <Touchable role="button" accessibilityLabel={action.label} onPress={action.onPress} ring={dark ? 'inverse' : 'default'} style={styles.back}>
+          <action.icon size={24} weight="bold" color={dark ? color.text.inverse : color.text.default} />
+        </Touchable>
+      ) : (
+        <View style={styles.back} />
+      )}
     </View>
   );
 }

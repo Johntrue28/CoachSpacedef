@@ -67,6 +67,9 @@
 | A-020 | The team name above each tab title always opens the team switcher, also with a single team: it is also the way to create or join another team. | UX §2 said "with more than one team"; with one team there would be no way to a second one. |
 | A-021 | The season start date in Team settings waits for phase 7 (statistics), the only feature that uses it; until then it is the first of January. | Nothing shows it before statistics exist. |
 | A-022 | Positions are stored as keys (`guard`, `centre`…) and shown translated; anything else a coach types is kept as written. | One roster reads correctly in three languages. |
+| A-023 | In the event form, times are typed as `18:00` (24-hour text fields, checked as typed) and a weekly repeat lasts 4, 8, 12 or 26 weeks instead of an end date. | One way that works the same on phones and the web; the four lengths cover a block, a term and a season half without a second calendar. |
+| A-024 | A coach records or clears a player's answer by pressing the player on the event screen (In · Out · No answer). Only coaches may clear an answer (migration 7). | UX §4 asked for it without a pattern; a row that opens three choices in place adds no new screen. |
+| A-025 | The Calendar remembers List or Month on the device. | It is a viewing preference, not team data. |
 
 ## 2. Open
 

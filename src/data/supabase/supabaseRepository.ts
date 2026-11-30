@@ -56,6 +56,8 @@ function toEvent(row: EventRow): TeamEvent {
   return {
     id: row.id,
     teamId: row.team_id,
+    seriesId: row.series_id ?? undefined,
+    status: row.status,
     type: row.type,
     title: row.title ?? undefined,
     startsAt: row.starts_at,
@@ -331,8 +333,19 @@ export const supabaseRepository: Repository = {
           .from('events')
           .select('*')
           .eq('team_id', teamId)
-          .eq('status', 'scheduled')
           .gt('ends_at', new Date().toISOString())
+          .order('starts_at', { ascending: true }),
+      );
+      return rows.map(toEvent);
+    },
+    async listBetween(teamId, from, to) {
+      const rows = list(
+        await supabase()
+          .from('events')
+          .select('*')
+          .eq('team_id', teamId)
+          .gte('starts_at', from)
+          .lt('starts_at', to)
           .order('starts_at', { ascending: true }),
       );
       return rows.map(toEvent);
@@ -341,9 +354,110 @@ export const supabaseRepository: Repository = {
       const row = check(await supabase().from('events').select('*').eq('id', id).maybeSingle());
       return row ? toEvent(row) : null;
     },
+    async create(teamId, input) {
+      const id = await userId();
+      const row = check(
+        await supabase()
+          .from('events')
+          .insert({
+            team_id: teamId,
+            type: input.type,
+            title: input.title,
+            starts_at: input.startsAt,
+            ends_at: input.endsAt,
+            place: input.place,
+            venue: input.venue,
+            note: input.note,
+            created_by: id,
+          })
+          .select('id')
+          .single(),
+      );
+      if (!row) throw new Error('The event was not created');
+      return row.id;
+    },
+    async createSeries(teamId, input) {
+      const id = check(
+        await supabase().rpc('create_event_series', {
+          p_team: teamId,
+          p_type: input.type,
+          p_title: input.title ?? '',
+          p_weekdays: input.weekdays,
+          p_start_time: input.startTime,
+          p_duration_minutes: input.durationMinutes,
+          p_place: input.place,
+          p_starts_on: input.startsOn,
+          p_ends_on: input.endsOn,
+        }),
+      );
+      if (!id) throw new Error('The series was not created');
+      return id;
+    },
+    async update(eventId, changes) {
+      const update: Database['public']['Tables']['events']['Update'] = {};
+      if (changes.type !== undefined) update.type = changes.type;
+      if (changes.title !== undefined) update.title = changes.title;
+      if (changes.startsAt !== undefined) update.starts_at = changes.startsAt;
+      if (changes.endsAt !== undefined) update.ends_at = changes.endsAt;
+      if (changes.place !== undefined) update.place = changes.place;
+      if (changes.venue !== undefined) update.venue = changes.venue;
+      if (changes.note !== undefined) update.note = changes.note;
+      // Changed on its own: later "this and following" edits leave it alone (migration 1).
+      update.detached = true;
+      changedOne(await supabase().from('events').update(update).eq('id', eventId).select('id'));
+    },
+    async updateFollowing(eventId, startTime, durationMinutes, place) {
+      return (
+        check(
+          await supabase().rpc('update_following_events', {
+            p_event: eventId,
+            p_start_time: startTime,
+            p_duration_minutes: durationMinutes,
+            p_place: place,
+          }),
+        ) ?? 0
+      );
+    },
+    async setCancelled(eventId, cancelled) {
+      changedOne(
+        await supabase()
+          .from('events')
+          .update({ status: cancelled ? 'cancelled' : 'scheduled', cancelled_at: cancelled ? new Date().toISOString() : null })
+          .eq('id', eventId)
+          .select('id'),
+      );
+    },
+    async cancelFollowing(eventId) {
+      return check(await supabase().rpc('cancel_following_events', { p_event: eventId })) ?? 0;
+    },
+    async remove(eventId) {
+      const answered = list(await supabase().from('availability').select('member_id').eq('event_id', eventId).limit(1));
+      if (answered.length > 0) throw new Error('Somebody answered: cancel it instead');
+      changedOne(await supabase().from('events').delete().eq('id', eventId).select('id'));
+    },
     async listAnswers(eventId) {
       const rows = list(await supabase().from('availability').select('member_id, answer').eq('event_id', eventId));
       return rows.map((row) => ({ eventId, memberId: row.member_id, status: row.answer }));
+    },
+    async setAnswer(eventId, memberId, status) {
+      if (status === null) {
+        changedOne(await supabase().from('availability').delete().eq('event_id', eventId).eq('member_id', memberId).select('member_id'));
+        return;
+      }
+      check(
+        await supabase()
+          .from('availability')
+          .upsert({ event_id: eventId, member_id: memberId, answer: status }, { onConflict: 'event_id,member_id' }),
+      );
+    },
+    subscribeAnswers(eventId, onChange) {
+      const channel = supabase()
+        .channel(`answers:${eventId}`)
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'availability', filter: `event_id=eq.${eventId}` }, () => onChange())
+        .subscribe();
+      return () => {
+        supabase().removeChannel(channel);
+      };
     },
     async getLastReminder(eventId) {
       const rows = list(

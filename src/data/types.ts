@@ -6,6 +6,8 @@ export type TeamRole = Role | 'guardian';
 export type ChatMode = 'open' | 'coachesOnly';
 export type JoinKind = 'player' | 'guardian';
 export type EventType = 'training' | 'match' | 'tournament';
+export type EventStatus = 'scheduled' | 'cancelled';
+export type Venue = 'home' | 'away';
 export type AnswerStatus = 'in' | 'out';
 
 export type Sport = 'basketball' | 'football' | 'tennis' | 'other';
@@ -90,6 +92,9 @@ export interface JoinRequest {
 export interface TeamEvent {
   id: string;
   teamId: string;
+  /** Set for an event that belongs to a weekly series. */
+  seriesId?: string;
+  status: EventStatus;
   type: EventType;
   /** Opponent or tournament name. Trainings have none. */
   title?: string;
@@ -97,8 +102,35 @@ export interface TeamEvent {
   startsAt: string;
   endsAt: string;
   place: string;
-  venue?: 'home' | 'away';
+  venue?: Venue;
   note?: string;
+}
+
+/** What a coach fills in for one event. Times are ISO date-times. */
+export interface EventInput {
+  type: EventType;
+  /** Opponent or tournament name; none for a training. */
+  title: string | null;
+  startsAt: string;
+  endsAt: string;
+  place: string;
+  venue: Venue | null;
+  note: string | null;
+}
+
+/** A weekly repeating event, built in the team's time zone by the database. */
+export interface SeriesInput {
+  type: EventType;
+  title: string | null;
+  /** ISO weekdays: 1 = Monday … 7 = Sunday. */
+  weekdays: number[];
+  /** "HH:MM", local to the team. */
+  startTime: string;
+  durationMinutes: number;
+  place: string;
+  /** "YYYY-MM-DD". */
+  startsOn: string;
+  endsOn: string;
 }
 
 export interface Answer {

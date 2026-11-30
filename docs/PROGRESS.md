@@ -7,10 +7,10 @@
 
 | | |
 |---|---|
-| Current phase | **2 — Teams, joining, roster**: built and checked against the real project; waiting for the owner's review |
-| Waiting on the owner | Review phase 2 in the preview; go-ahead for phase 3. Deferred by the owner: domain and email account for sign-in codes (D-032) — real sign-in stays blocked until then, and must be done before the beta |
-| Branch | `claude/eager-bohr-jyxsbp`. Phases 0–1 merged into `main` (PR #1); phase 2 is on the branch, a pull request when the owner asks |
-| Last verified | 30 Nov 2026: `npm run check` (lint, types, 28 unit tests, web build), 13 browser tests, database tests (116 checks) locally and on the hosted project (rolled back), integration check (43 checks, including the published development preview). Sign-in by email code itself is not verified (D-032) |
+| Current phase | **3 — Events, availability, Home, Calendar**: built and checked against the real project; waiting for the owner's review |
+| Waiting on the owner | Review phase 3 in the preview; merge PR #2 (phases 2 and 3); go-ahead for phase 4. Deferred by the owner: domain and email account for sign-in codes (D-032) — real sign-in stays blocked until then, and must be done before the beta |
+| Branch | `claude/eager-bohr-jyxsbp`. Phases 0–1 merged into `main` (PR #1); phases 2 and 3 are in the open PR #2 |
+| Last verified | 30 Nov 2026: `npm run check` (lint, types, 44 unit tests, web build), 19 browser tests, database tests locally (and on the hosted project, rolled back, after migration 7), integration check (64 checks, including the published development preview). Sign-in by email code itself is not verified (D-032); the slide was checked with mouse, keyboard and the screen-reader action, not yet by touch on a phone |
 
 ## Phases
 
@@ -20,8 +20,8 @@ Status: ☐ not started · ◐ in progress · ☑ done (owner approved) · ⏸ b
 |---|---|---|
 | 0 Foundation hardening | ◐ | Built, including the permanent preview host; CI green on PR #1; awaiting owner review |
 | 1 Backend bring-up and sign-in | ◐ | Project set up, migrations 1–5 applied, sign-in screens and Supabase repository built, integration check passes. Blocked: the code email (O-013). Not done: device builds (needs Expo account) |
-| 2 Teams, joining, roster | ◐ | Built (2a teams and switcher, 2b roster, 2c joining); checked against the real project; awaiting owner review |
-| 3 Events, availability, Home, Calendar | ☐ | |
+| 2 Teams, joining, roster | ◐ | Built (2a teams and switcher, 2b roster, 2c joining); checked against the real project; in PR #2 |
+| 3 Events, availability, Home, Calendar | ◐ | Built (events and series, answering, event screen, role-aware Home, Calendar list and month); migration 7; checked against the real project; awaiting owner review |
 | 4 Notifications and reminders | ☐ | |
 | 5a Register · 5b Announcements · 5c Chat · 5d Documents | ☐ | |
 | 6 Beta readiness | ☐ | Needs O-005, O-010, O-011, O-012 |
@@ -54,6 +54,7 @@ Status: ☐ not started · ◐ in progress · ☑ done (owner approved) · ⏸ b
 
 | Date | Who | What |
 |---|---|---|
+| 2026-11-30 | Opus | Phase 3: new and edit event (repeat, this/following, cancel, restore, delete), slide to answer, coach-recorded answers, live totals, role-aware Home, Calendar list and month; migration 7 (coaches clear answers). The integration check found the example data cancelling a series differently from the database; fixed. |
 | 2026-11-30 | Opus | Phase 2: teams, switcher, settings, roster, invitations and join requests; migration 6; web build switched to server output after finding that hosted invitation links gave "not found" (A-019); fixed an example-data id clash that approved the wrong request. |
 | 2026-11-30 | Opus | Phase 1: Supabase project set up and checked; sign-in screens; found that new projects grant no table privileges (migration 5) and that the free plan's email cannot carry the code (O-013). |
 | 2026-11-30 | Opus (implementer) | Phase 0 built: leftovers removed, Dutch, TanStack Query, unit and end-to-end tests, CI, error boundary. Found and fixed two accessibility bugs on the web (selected tab and chosen language were not announced). |

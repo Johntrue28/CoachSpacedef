@@ -1,5 +1,7 @@
 import type {
   Answer,
+  AnswerStatus,
+  EventInput,
   InvitePreview,
   JoinKind,
   JoinRequest,
@@ -9,6 +11,7 @@ import type {
   PlayerInput,
   Profile,
   Role,
+  SeriesInput,
   Session,
   Sport,
   Team,
@@ -78,10 +81,33 @@ export interface InvitesRepository {
 }
 
 export interface EventsRepository {
-  /** Events of a team that have not ended yet, soonest first. */
+  /** Events of a team that have not ended yet (cancelled ones included), soonest first. */
   listUpcoming(teamId: string): Promise<TeamEvent[]>;
+  /** Events of a team starting in [from, to), soonest first, cancelled ones included. ISO date-times. */
+  listBetween(teamId: string, from: string, to: string): Promise<TeamEvent[]>;
   get(id: string): Promise<TeamEvent | null>;
+  /** Coaches only. Returns the new event's id. */
+  create(teamId: string, input: EventInput): Promise<string>;
+  /** Coaches only: a weekly series and its events. Returns the series id. */
+  createSeries(teamId: string, input: SeriesInput): Promise<string>;
+  /** Coaches only: changes this event; an event of a series is then left out of "this and following". */
+  update(eventId: string, changes: Partial<EventInput>): Promise<void>;
+  /** Coaches only: time, length and place of this and the later events of its series. Returns how many. */
+  updateFollowing(eventId: string, startTime: string, durationMinutes: number, place: string): Promise<number>;
+  /** Coaches only: cancel (true) or restore (false). */
+  setCancelled(eventId: string, cancelled: boolean): Promise<void>;
+  /**
+   * Coaches only: cancels this event and ends its series here. Later events nobody has answered are removed;
+   * answered ones show as cancelled. Returns how many removed, plus this one.
+   */
+  cancelFollowing(eventId: string): Promise<number>;
+  /** Coaches only: for a mistake; only an event nobody answered. */
+  remove(eventId: string): Promise<void>;
   listAnswers(eventId: string): Promise<Answer[]>;
+  /** The player, a guardian or a coach answers; null (coaches only) clears the answer. Until the event starts. */
+  setAnswer(eventId: string, memberId: string, status: AnswerStatus | null): Promise<void>;
+  /** Calls back when anyone's answer to this event changes. Returns a function that stops listening. */
+  subscribeAnswers(eventId: string, onChange: () => void): () => void;
   /** ISO date-time of the last reminder for the event, or null. */
   getLastReminder(eventId: string): Promise<string | null>;
   remindUnanswered(eventId: string): Promise<void>;

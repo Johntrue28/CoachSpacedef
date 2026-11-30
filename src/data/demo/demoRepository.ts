@@ -92,13 +92,13 @@ const guardianLinks: { memberId: string; userId: string }[] = [
 ];
 
 const events: TeamEvent[] = [
-  { id: 'e-1', teamId: 'team-u16', type: 'training', ...soon(3, 90), place: 'Sporthal Noord, court 2', note: 'Bring both kits. We start on time.' },
-  { id: 'e-2', teamId: 'team-u16', type: 'match', title: 'Harbour U16', startsAt: at(2, 10, 30), endsAt: at(2, 12, 0), place: 'Harbour Arena', venue: 'away' },
-  { id: 'e-3', teamId: 'team-u16', type: 'training', startsAt: at(4, 18), endsAt: at(4, 19, 30), place: 'Sporthal Noord, court 2' },
-  { id: 'e-4', teamId: 'team-u16', type: 'training', startsAt: at(7, 18), endsAt: at(7, 19, 30), place: 'Sporthal Noord, court 2' },
-  { id: 'e-5', teamId: 'team-u16', type: 'match', title: 'Delta Basket U16', startsAt: at(9, 12), endsAt: at(9, 13, 30), place: 'Sporthal Noord', venue: 'home' },
-  { id: 'e-6', teamId: 'team-u16', type: 'tournament', title: 'Winter Cup', startsAt: at(16, 9), endsAt: at(16, 17), place: 'Groningen' },
-  { id: 'e-7', teamId: 'team-u14', type: 'training', startsAt: at(1, 17), endsAt: at(1, 18, 15), place: 'Sporthal Zuid' },
+  { id: 'e-1', teamId: 'team-u16', status: 'scheduled', type: 'training', ...soon(3, 90), place: 'Sporthal Noord, court 2', note: 'Bring both kits. We start on time.' },
+  { id: 'e-2', teamId: 'team-u16', status: 'scheduled', type: 'match', title: 'Harbour U16', startsAt: at(2, 10, 30), endsAt: at(2, 12, 0), place: 'Harbour Arena', venue: 'away' },
+  { id: 'e-3', teamId: 'team-u16', status: 'scheduled', type: 'training', startsAt: at(4, 18), endsAt: at(4, 19, 30), place: 'Sporthal Noord, court 2' },
+  { id: 'e-4', teamId: 'team-u16', status: 'scheduled', type: 'training', startsAt: at(7, 18), endsAt: at(7, 19, 30), place: 'Sporthal Noord, court 2' },
+  { id: 'e-5', teamId: 'team-u16', status: 'scheduled', type: 'match', title: 'Delta Basket U16', startsAt: at(9, 12), endsAt: at(9, 13, 30), place: 'Sporthal Noord', venue: 'home' },
+  { id: 'e-6', teamId: 'team-u16', status: 'scheduled', type: 'tournament', title: 'Winter Cup', startsAt: at(16, 9), endsAt: at(16, 17), place: 'Groningen' },
+  { id: 'e-7', teamId: 'team-u14', status: 'scheduled', type: 'training', startsAt: at(1, 17), endsAt: at(1, 18, 15), place: 'Sporthal Zuid' },
 ];
 
 const answers: Answer[] = [
@@ -120,7 +120,14 @@ const messages: (Message & { teamId: string })[] = [
   { id: 'c-4', teamId: 'team-u16', authorId: 'u-hugo', kind: 'message', sentAt: at(0, 9, 20), text: 'Which kit, white or black?' },
 ];
 
+/** Reads hand out copies, as a network would: the screens' cached data must not change underneath them. */
+const copy = <T extends object>(value: T): T => ({ ...value });
+
 const reminders = new Map<string, string>();
+/** Events of a series changed on their own: "this and following" leaves them alone. */
+const detached = new Set<string>();
+const answerListeners = new Map<string, Set<() => void>>();
+const answersChanged = (eventId: string) => answerListeners.get(eventId)?.forEach((listener) => listener());
 
 const profiles = new Map<string, Profile>([
   ['u-marta', { name: 'Marta Vega' }],
@@ -199,6 +206,21 @@ const toRequest = (request: RequestRow): JoinRequest => ({
 });
 const activeInvite = (token: string) => invites.find((invite) => invite.token === token && invite.active);
 const roleOrder: Record<Role, number> = { coach: 0, assistantCoach: 1, player: 2 };
+const eventById = (id: string) => {
+  const found = events.find((event) => event.id === id);
+  if (!found) throw new Error('No such event');
+  return found;
+};
+const bySoonest = (a: TeamEvent, b: TeamEvent) => a.startsAt.localeCompare(b.startsAt);
+/** The database's can_answer: a player of the event's team, until the event starts, by the player, a guardian or a coach. */
+function canAnswer(event: TeamEvent, memberId: string): boolean {
+  const member = members.find((candidate) => candidate.id === memberId);
+  if (!member || member.left || member.role !== 'player' || member.teamId !== event.teamId) return false;
+  if (event.status !== 'scheduled' || new Date(event.startsAt).getTime() <= Date.now()) return false;
+  const actsFor = member.userId === me() || guardianLinks.some((link) => link.memberId === memberId && link.userId === me());
+  return actsFor || isCoach(event.teamId);
+}
+
 
 export const demoRepository: Repository = {
   auth: {
@@ -419,17 +441,151 @@ export const demoRepository: Repository = {
     async listUpcoming(teamId) {
       await latency();
       const now = Date.now();
-      return events
-        .filter((event) => event.teamId === teamId && new Date(event.endsAt).getTime() > now)
-        .sort((a, b) => a.startsAt.localeCompare(b.startsAt));
+      return events.filter((event) => event.teamId === teamId && new Date(event.endsAt).getTime() > now).sort(bySoonest).map(copy);
+    },
+    async listBetween(teamId, from, to) {
+      await latency();
+      return events.filter((event) => event.teamId === teamId && event.startsAt >= from && event.startsAt < to).sort(bySoonest).map(copy);
     },
     async get(id) {
       await latency();
-      return events.find((event) => event.id === id) ?? null;
+      const event = events.find((candidate) => candidate.id === id);
+      return event ? copy(event) : null;
+    },
+    async create(teamId, input) {
+      await latency();
+      requireCoach(teamId);
+      const id = newId('e');
+      events.push({
+        id,
+        teamId,
+        status: 'scheduled',
+        type: input.type,
+        title: input.title ?? undefined,
+        startsAt: input.startsAt,
+        endsAt: input.endsAt,
+        place: input.place,
+        venue: input.venue ?? undefined,
+        note: input.note ?? undefined,
+      });
+      return id;
+    },
+    async createSeries(teamId, input) {
+      await latency();
+      requireCoach(teamId);
+      const seriesId = newId('s');
+      const [hours, minutes] = input.startTime.split(':').map(Number);
+      const day = new Date(`${input.startsOn}T00:00:00`);
+      const last = new Date(`${input.endsOn}T00:00:00`);
+      let count = 0;
+      for (; day <= last; day.setDate(day.getDate() + 1)) {
+        const isoWeekday = day.getDay() === 0 ? 7 : day.getDay();
+        if (!input.weekdays.includes(isoWeekday)) continue;
+        const start = new Date(day);
+        start.setHours(hours, minutes, 0, 0);
+        events.push({
+          id: newId('e'),
+          teamId,
+          seriesId,
+          status: 'scheduled',
+          type: input.type,
+          title: input.title ?? undefined,
+          startsAt: start.toISOString(),
+          endsAt: new Date(start.getTime() + input.durationMinutes * 60_000).toISOString(),
+          place: input.place,
+        });
+        count += 1;
+      }
+      if (count === 0) throw new Error('No dates match these weekdays');
+      return seriesId;
+    },
+    async update(eventId, changes) {
+      await latency();
+      const event = eventById(eventId);
+      requireCoach(event.teamId);
+      if (changes.type !== undefined) event.type = changes.type;
+      if (changes.title !== undefined) event.title = changes.title ?? undefined;
+      if (changes.startsAt !== undefined) event.startsAt = changes.startsAt;
+      if (changes.endsAt !== undefined) event.endsAt = changes.endsAt;
+      if (changes.place !== undefined) event.place = changes.place;
+      if (changes.venue !== undefined) event.venue = changes.venue ?? undefined;
+      if (changes.note !== undefined) event.note = changes.note ?? undefined;
+      detached.add(eventId);
+    },
+    async updateFollowing(eventId, startTime, durationMinutes, place) {
+      await latency();
+      const event = eventById(eventId);
+      requireCoach(event.teamId);
+      if (!event.seriesId) throw new Error('This event does not repeat');
+      const [hours, minutes] = startTime.split(':').map(Number);
+      const following = events.filter(
+        (candidate) =>
+          candidate.seriesId === event.seriesId &&
+          candidate.startsAt >= event.startsAt &&
+          candidate.status === 'scheduled' &&
+          (!detached.has(candidate.id) || candidate.id === eventId),
+      );
+      for (const candidate of following) {
+        const start = new Date(candidate.startsAt);
+        start.setHours(hours, minutes, 0, 0);
+        candidate.startsAt = start.toISOString();
+        candidate.endsAt = new Date(start.getTime() + durationMinutes * 60_000).toISOString();
+        candidate.place = place;
+      }
+      return following.length;
+    },
+    async setCancelled(eventId, cancelled) {
+      await latency();
+      const event = eventById(eventId);
+      requireCoach(event.teamId);
+      event.status = cancelled ? 'cancelled' : 'scheduled';
+    },
+    async cancelFollowing(eventId) {
+      await latency();
+      const event = eventById(eventId);
+      requireCoach(event.teamId);
+      if (!event.seriesId) throw new Error('This event does not repeat');
+      // As in the database: later events nobody answered disappear; answered ones and this one show as cancelled.
+      const later = events.filter((candidate) => candidate.seriesId === event.seriesId && candidate.startsAt > event.startsAt);
+      const unanswered = later.filter((candidate) => !answers.some((answer) => answer.eventId === candidate.id));
+      for (const candidate of unanswered) events.splice(events.indexOf(candidate), 1);
+      later.filter((candidate) => !unanswered.includes(candidate)).forEach((candidate) => (candidate.status = 'cancelled'));
+      event.status = 'cancelled';
+      return unanswered.length + 1;
+    },
+    async remove(eventId) {
+      await latency();
+      const event = eventById(eventId);
+      requireCoach(event.teamId);
+      if (answers.some((answer) => answer.eventId === eventId)) throw new Error('Somebody answered: cancel it instead');
+      events.splice(events.indexOf(event), 1);
     },
     async listAnswers(eventId) {
       await latency();
-      return answers.filter((answer) => answer.eventId === eventId);
+      return answers.filter((answer) => answer.eventId === eventId).map(copy);
+    },
+    async setAnswer(eventId, memberId, status) {
+      await latency();
+      const event = eventById(eventId);
+      if (!canAnswer(event, memberId)) throw new Error('Not allowed');
+      const index = answers.findIndex((answer) => answer.eventId === eventId && answer.memberId === memberId);
+      if (status === null) {
+        if (!isCoach(event.teamId)) throw new Error('Not allowed');
+        if (index >= 0) answers.splice(index, 1);
+      } else if (index >= 0) {
+        answers[index] = { eventId, memberId, status };
+      } else {
+        answers.push({ eventId, memberId, status });
+      }
+      answersChanged(eventId);
+    },
+    subscribeAnswers(eventId, onChange) {
+      const listeners = answerListeners.get(eventId) ?? new Set<() => void>();
+      listeners.add(onChange);
+      answerListeners.set(eventId, listeners);
+      return () => {
+        listeners.delete(onChange);
+      };
     },
     async getLastReminder(eventId) {
       await latency();
