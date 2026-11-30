@@ -113,10 +113,14 @@ note in More, font imports through the package index, template colours in `app.j
 - **The React Compiler is on.** A value read from a module-level object (such as the i18n instance) is not
   reactive: read it through a hook. This already caused one bug (the language tick not moving).
 - **`Pressable`'s `focused` state does not exist in React Native's types;** use `Touchable`.
+- **On the web, `accessibilityState.selected/checked` is not exposed.** Use `role` with `aria-selected` /
+  `aria-checked` for tabs, radios and switches; the end-to-end tests check it.
 - **Tabs come from `expo-router/js-tabs`** in this SDK, and the custom tab bar receives `emitter` and
   `navigateToTab`, not `navigation`.
-- **Hidden tab screens stay mounted on web:** in end-to-end tests, pick the visible element (`.last()` or a
-  visibility filter).
+- **Tab screens stay mounted and overlap on the web once visited:** in end-to-end tests open the screen you
+  need by its address, or act on the last match after switching tabs.
+- **TypeScript 6 includes no global types by default:** test globals come from `"types": ["jest"]` in
+  `tsconfig.json`; end-to-end files are excluded from the app's type check.
 - **Supabase-only features are untested** until the project exists: sign-in, file transfer, live updates, the
   scheduler, webhooks. Budget time for them in phases 1, 4 and 5.
 - **Free tiers:** read the current limits when setting each service up; nothing in these documents quotes

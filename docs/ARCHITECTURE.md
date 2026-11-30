@@ -11,7 +11,7 @@
 | App (iOS, Android, web) | **Expo SDK 58, React Native, Expo Router, TypeScript (strict)** | In place | One code base for three platforms; one person maintains it (D-007). Kept: it fits and nothing argues for a change. |
 | Backend | **Supabase**, EU region: PostgreSQL, Auth, Storage, Realtime, Edge Functions, scheduler | Migrations written; project not created | Database, accounts, row-level permissions and files in one service; free plan to start (D-020). |
 | Data access in the app | A `Repository` interface, implemented by Supabase and by in-memory example data | Interface and example data in place | Screens do not depend on the backend (A-013). |
-| Server state | **TanStack Query** | To add (phase 0) | Caching, refetch on focus, optimistic answers (A-014). |
+| Server state | **TanStack Query** | In place | Caching, refetch on focus, optimistic answers (A-014). |
 | Sign-in | Supabase Auth, six-digit email code | To build (phase 1) | No passwords (A-003). |
 | Push notifications | Expo push service, sent by a Supabase Edge Function | To build (phase 4) | Works for iOS and Android with one API. |
 | Builds and updates | Expo Application Services: Build, Update, Submit | Later (phase 6) | Cloud builds; no Xcode needed day to day. |
@@ -122,8 +122,6 @@ interface Repository {
 - **Live updates** (Supabase Realtime) only where they matter: chat messages and answers of the open event.
   Everything else refetches on focus and after mutations.
 - Database types are generated from the schema into `src/data/supabase/database.types.ts`; never written by hand.
-- The current hand-made `useQuery` hook and single-file repository are the starting point to be replaced in
-  phase 0 (`IMPLEMENTATION_PLAN.md`).
 
 ## 6. Notifications
 
@@ -176,8 +174,9 @@ No real personal data in development. Migrations go to development first, then t
 | Backend integration | Script against the development project | Sign-in, files, live updates, push | By hand per phase |
 | Devices | Development builds on Android and a borrowed iPhone | Gestures, notifications, safe areas | Per phase, with the owner |
 
-`npm run check` = lint + type check + web build today; unit tests, database tests and end-to-end tests join it
-as they are added. CI must stay under ten minutes.
+`npm run check` = lint + type check + unit tests + web build. `npm run test:e2e` runs Playwright on the web build
+(`npm run build:web` first). Database tests: `supabase/tests/run.sh`. CI runs all three as separate jobs and
+must stay under ten minutes.
 
 ## 11. Scale and maintenance
 

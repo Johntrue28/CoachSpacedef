@@ -230,7 +230,8 @@ guardian authorisation · images in chat.
 | What | How |
 |---|---|
 | Install | `npm ci` |
-| All static checks and web build | `npm run check` |
+| Lint, types, unit tests and web build | `npm run check` |
+| End-to-end tests | `npm run build:web`, then `npm run test:e2e` |
 | Database tests | `supabase/tests/run.sh` (needs PostgreSQL 16; in the cloud session start a local server or use the CI job) |
 | Web app with example data | `EXPO_PUBLIC_DATA_SOURCE=demo npm run build:web`, serve `dist/`, look at it with Playwright at 390 × 844 and take screenshots |
 | Web app against development | the same with `EXPO_PUBLIC_DATA_SOURCE=supabase` and the two public Supabase variables |

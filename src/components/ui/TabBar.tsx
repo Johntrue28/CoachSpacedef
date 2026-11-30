@@ -25,7 +25,7 @@ export function TabBar({ state, emitter, navigateToTab }: BottomTabBarProps) {
   return (
     <View style={styles.root}>
       <Divider />
-      <View style={[styles.row, { paddingBottom: Math.max(insets.bottom, space[8]) }]} accessibilityRole="tablist">
+      <View style={[styles.row, { paddingBottom: Math.max(insets.bottom, space[8]) }]} role="tablist">
         {state.routes.map((route, index) => {
           const tab = tabs[route.name];
           if (!tab) return null;
@@ -35,8 +35,8 @@ export function TabBar({ state, emitter, navigateToTab }: BottomTabBarProps) {
           return (
             <Touchable
               key={route.key}
-              accessibilityRole="tab"
-              accessibilityState={{ selected: active }}
+              role="tab"
+              aria-selected={active}
               accessibilityLabel={t(`tabs.${tab.label}`)}
               onPress={() => {
                 const event = emitter.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });

@@ -29,8 +29,8 @@ export default function MoreScreen() {
         {languages.map((language) => (
           <Touchable
             key={language}
-            accessibilityRole="radio"
-            accessibilityState={{ selected: language === active }}
+            role="radio"
+            aria-checked={language === active}
             onPress={() => setLanguage(language)}
             style={styles.row}>
             <Text variant="title">{languageNames[language]}</Text>
