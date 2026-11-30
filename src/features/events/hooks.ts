@@ -3,12 +3,14 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { repository } from '@/data';
 import { summarize } from '@/domain/availability';
 import { queryKeys } from '@/features/queryKeys';
+import { useCurrentTeam } from '@/features/team/CurrentTeam';
 
 import { loadSchedule } from './loadSchedule';
 
-/** The team, the signed-in member and the upcoming events with their answer totals. */
+/** The signed-in person, the roster and the upcoming events with their answer totals. */
 export function useSchedule() {
-  return useQuery({ queryKey: queryKeys.schedule, queryFn: loadSchedule });
+  const { team } = useCurrentTeam();
+  return useQuery({ queryKey: queryKeys.schedule(team.id), queryFn: () => loadSchedule(team.id) });
 }
 
 /** One event with everything its screen shows. */
@@ -16,14 +18,14 @@ export function useEventDetail(id: string) {
   return useQuery({
     queryKey: queryKeys.event(id),
     queryFn: async () => {
-      const [team, event, members, answers, lastReminder] = await Promise.all([
-        repository.teams.getTeam(),
-        repository.events.get(id),
-        repository.teams.listMembers(),
+      const event = await repository.events.get(id);
+      if (!event) return { event: null, members: [], answers: [], lastReminder: null, summary: summarize([], []) };
+      const [members, answers, lastReminder] = await Promise.all([
+        repository.teams.listMembers(event.teamId),
         repository.events.listAnswers(id),
         repository.events.getLastReminder(id),
       ]);
-      return { team, event, members, answers, lastReminder, summary: summarize(members, answers) };
+      return { event, members, answers, lastReminder, summary: summarize(members, answers) };
     },
   });
 }

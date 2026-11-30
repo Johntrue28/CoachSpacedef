@@ -19,6 +19,7 @@ import { availabilityOf, playersOf, type Availability } from '@/domain/availabil
 import { formatDay, formatTime } from '@/domain/format';
 import { useEventText } from '@/features/events/eventText';
 import { useEventDetail, useRemindUnanswered } from '@/features/events/hooks';
+import { useCurrentTeam } from '@/features/team/CurrentTeam';
 import { useNow } from '@/hooks/useNow';
 import { color, space } from '@/theme/tokens';
 
@@ -29,6 +30,7 @@ export default function EventScreen() {
   const router = useRouter();
   const now = useNow();
   const text = useEventText();
+  const { teams } = useCurrentTeam();
   const query = useEventDetail(id);
   const remind = useRemindUnanswered();
 
@@ -37,7 +39,7 @@ export default function EventScreen() {
   if (query.isError) return <ErrorView onRetry={() => query.refetch()} />;
   if (!query.data) return <LoadingView />;
 
-  const { team, event, members, answers, lastReminder, summary } = query.data;
+  const { event, members, answers, lastReminder, summary } = query.data;
   if (!event) return <ErrorView onRetry={back} />;
 
   const players = playersOf(members);
@@ -65,7 +67,7 @@ export default function EventScreen() {
   return (
     <Screen footer={footer}>
       <StatusBar style="light" />
-      <TopBar tone="dark" title={team.name} onBack={back} />
+      <TopBar tone="dark" title={teams.find((team) => team.id === event.teamId)?.name ?? ''} onBack={back} />
       <View style={styles.hero}>
         <View style={styles.meta}>
           <Tag variant="accent" label={text.countdown(event, now)} />

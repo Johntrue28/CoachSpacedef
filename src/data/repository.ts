@@ -1,4 +1,20 @@
-import type { Answer, Member, Message, Profile, Session, Sport, Team, TeamEvent } from './types';
+import type {
+  Answer,
+  InvitePreview,
+  JoinKind,
+  JoinRequest,
+  Me,
+  Member,
+  Message,
+  PlayerInput,
+  Profile,
+  Role,
+  Session,
+  Sport,
+  Team,
+  TeamEvent,
+  TeamSettings,
+} from './types';
 
 /**
  * Everything the screens can ask for or change, split by product area (docs/ARCHITECTURE.md §5).
@@ -22,20 +38,48 @@ export interface AuthRepository {
 }
 
 export interface TeamsRepository {
-  /** Every team the signed-in person belongs to, oldest first. */
+  /** Every team the signed-in person belongs to (as member or guardian), oldest first. */
   listMine(): Promise<Team[]>;
   /** Creates a team with the signed-in person as its coach. Returns its id. */
   create(name: string, sport: Sport): Promise<string>;
-  /** The team being shown (for now the first of listMine; a switcher comes in phase 2). */
-  getTeam(): Promise<Team>;
-  /** The signed-in person's place in the current team. */
-  getCurrentMember(): Promise<Member>;
-  listMembers(): Promise<Member[]>;
+  /** Coaches only. */
+  update(teamId: string, settings: Partial<TeamSettings>): Promise<void>;
+  getMe(teamId: string): Promise<Me>;
+  /** Active members, coaches first. */
+  listMembers(teamId: string): Promise<Member[]>;
+  /** Coaches only: a roster entry without an account. Returns its id. */
+  addPlayer(teamId: string, player: PlayerInput): Promise<string>;
+  /** Coaches only; changing a role is for the head coach. */
+  updateMember(memberId: string, changes: Partial<PlayerInput> & { role?: Role }): Promise<void>;
+  /** Coaches only: the person loses access at once; past registers keep them. */
+  removeMember(memberId: string): Promise<void>;
+  /** Coaches only: the guardian no longer answers for this player. */
+  removeGuardian(memberId: string, userId: string): Promise<void>;
+}
+
+export interface InvitesRepository {
+  /** Coaches only: the team's current invitation token (made if there is none). */
+  getLink(teamId: string): Promise<string>;
+  /** Coaches only: stops the current link and returns a new token. */
+  resetLink(teamId: string): Promise<string>;
+  /** Head coach only: a one-use token, valid 7 days, that makes its user an assistant coach. */
+  createCoachInvite(teamId: string): Promise<string>;
+  /** Works without an account. Null when the link is not valid. */
+  preview(token: string): Promise<InvitePreview | null>;
+  /** "requested": a coach must approve. "joined": a coach invitation, in at once. */
+  request(token: string, kind: JoinKind | null, playerName: string | null): Promise<'requested' | 'joined'>;
+  /** The signed-in person's own pending requests. */
+  listMine(): Promise<JoinRequest[]>;
+  cancel(requestId: string): Promise<void>;
+  /** Coaches only: pending requests of a team. */
+  listForTeam(teamId: string): Promise<JoinRequest[]>;
+  /** Coaches only. On approval, existingMemberId links the request to a player already on the roster. */
+  decide(requestId: string, approve: boolean, existingMemberId: string | null): Promise<void>;
 }
 
 export interface EventsRepository {
-  /** Events that have not ended yet, soonest first. */
-  listUpcoming(): Promise<TeamEvent[]>;
+  /** Events of a team that have not ended yet, soonest first. */
+  listUpcoming(teamId: string): Promise<TeamEvent[]>;
   get(id: string): Promise<TeamEvent | null>;
   listAnswers(eventId: string): Promise<Answer[]>;
   /** ISO date-time of the last reminder for the event, or null. */
@@ -44,13 +88,14 @@ export interface EventsRepository {
 }
 
 export interface MessagesRepository {
-  list(): Promise<Message[]>;
-  send(text: string): Promise<void>;
+  list(teamId: string): Promise<Message[]>;
+  send(teamId: string, text: string): Promise<void>;
 }
 
 export interface Repository {
   auth: AuthRepository;
   teams: TeamsRepository;
+  invites: InvitesRepository;
   events: EventsRepository;
   messages: MessagesRepository;
 }

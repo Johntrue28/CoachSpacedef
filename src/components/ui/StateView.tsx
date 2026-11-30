@@ -28,6 +28,17 @@ export function ErrorView({ onRetry }: { onRetry: () => void }) {
   );
 }
 
+/** A screen the person may not see (opened from an old link, or after their role changed). */
+export function NoAccessView({ onBack }: { onBack: () => void }) {
+  const { t } = useTranslation();
+  return (
+    <View style={styles.base}>
+      <Text variant="displayHeading">{t('common.notAllowed')}</Text>
+      <Button variant="secondary" label={t('common.back')} onPress={onBack} />
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
   base: { flex: 1, justifyContent: 'center', gap: space[12], padding: space[20] },
 });

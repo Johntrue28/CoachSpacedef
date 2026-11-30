@@ -1,3 +1,4 @@
+import { CaretDownIcon } from 'phosphor-react-native';
 import type { ReactNode } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -5,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { color, space } from '@/theme/tokens';
 
 import { Text } from './Text';
+import { Touchable } from './Touchable';
 
 /**
  * Page frame. On wide screens the content keeps a phone-width column: tablet and desktop
@@ -21,15 +23,44 @@ export function Screen({ children, footer, tone = 'light' }: { children: ReactNo
   );
 }
 
-/** Screen title block of a tab: small context line, big title, optional element on the right. */
-export function ScreenHeader({ overline, title, right }: { overline: string; title: string; right?: ReactNode }) {
+/**
+ * Screen title block of a tab: small context line, big title, optional element on the right.
+ * With onOverlinePress the context line (the team's name) opens the team switcher.
+ */
+export function ScreenHeader({
+  overline,
+  title,
+  right,
+  onOverlinePress,
+  overlineHint,
+}: {
+  overline: string;
+  title: string;
+  right?: ReactNode;
+  onOverlinePress?: () => void;
+  /** Accessible name of the pressable context line. */
+  overlineHint?: string;
+}) {
   const insets = useSafeAreaInsets();
   return (
     <View style={[styles.header, { paddingTop: insets.top + space[20] }]}>
       <View style={styles.headerText}>
-        <Text variant="label" color="muted" numberOfLines={1}>
-          {overline}
-        </Text>
+        {onOverlinePress ? (
+          <Touchable
+            role="button"
+            accessibilityLabel={overlineHint ? `${overline}. ${overlineHint}` : overline}
+            onPress={onOverlinePress}
+            style={styles.overlineButton}>
+            <Text variant="label" color="muted" numberOfLines={1} style={styles.overlineText}>
+              {overline}
+            </Text>
+            <CaretDownIcon size={12} weight="bold" color={color.text.muted} />
+          </Touchable>
+        ) : (
+          <Text variant="label" color="muted" numberOfLines={1}>
+            {overline}
+          </Text>
+        )}
         <Text variant="displayTitle" accessibilityRole="header" numberOfLines={2}>
           {title}
         </Text>
@@ -53,4 +84,6 @@ const styles = StyleSheet.create({
     paddingBottom: space[16],
   },
   headerText: { flex: 1, gap: space[4] },
+  overlineButton: { flexDirection: 'row', alignItems: 'center', gap: space[4], minHeight: 32, alignSelf: 'flex-start' },
+  overlineText: { flexShrink: 1 },
 });

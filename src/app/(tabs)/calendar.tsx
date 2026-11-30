@@ -9,6 +9,7 @@ import { ErrorView, LoadingView } from '@/components/ui/StateView';
 import { Text } from '@/components/ui/Text';
 import { formatDayNumber, formatMonth, formatWeekday } from '@/domain/format';
 import { useEventText } from '@/features/events/eventText';
+import { useCurrentTeam } from '@/features/team/CurrentTeam';
 import { useSchedule } from '@/features/events/hooks';
 import type { ScheduledEvent } from '@/features/events/loadSchedule';
 import { space } from '@/theme/tokens';
@@ -18,6 +19,7 @@ export default function CalendarScreen() {
   const { t } = useTranslation();
   const router = useRouter();
   const text = useEventText();
+  const { team } = useCurrentTeam();
   const schedule = useSchedule();
 
   if (schedule.isError) return <ErrorView onRetry={() => schedule.refetch()} />;
@@ -31,7 +33,7 @@ export default function CalendarScreen() {
 
   return (
     <Screen>
-      <ScreenHeader overline={schedule.data.team.name} title={t('calendar.title')} />
+      <ScreenHeader overline={team.name} title={t('calendar.title')} />
       <Divider tone="strong" height={2} />
       {months.size === 0 ? (
         <Text color="muted" style={{ padding: space[20] }}>

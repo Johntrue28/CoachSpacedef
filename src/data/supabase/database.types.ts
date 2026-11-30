@@ -1431,6 +1431,17 @@ export type Database = {
       is_team_person: { Args: { p_team: string }; Returns: boolean }
       leave_team: { Args: { p_member: string }; Returns: undefined }
       member_team: { Args: { p_member: string }; Returns: string }
+      my_join_requests: {
+        Args: never
+        Returns: {
+          created_at: string
+          id: string
+          kind: Database["public"]["Enums"]["join_kind"]
+          player_name: string
+          team_id: string
+          team_name: string
+        }[]
+      }
       notify_team: {
         Args: {
           p_audience: string
@@ -1472,6 +1483,16 @@ export type Database = {
       }
       shares_team_with: { Args: { p_user: string }; Returns: boolean }
       storage_team: { Args: { p_name: string }; Returns: string }
+      team_join_requests: {
+        Args: { p_team: string }
+        Returns: {
+          created_at: string
+          id: string
+          kind: Database["public"]["Enums"]["join_kind"]
+          player_name: string
+          requester_name: string
+        }[]
+      }
       update_following_events: {
         Args: {
           p_duration_minutes: number

@@ -15,6 +15,7 @@ import { Text } from '@/components/ui/Text';
 import { formatDay, formatDayNumber, formatTime, formatWeekday } from '@/domain/format';
 import { useEventText } from '@/features/events/eventText';
 import { useLastReminder, useRemindUnanswered, useSchedule } from '@/features/events/hooks';
+import { useCurrentTeam } from '@/features/team/CurrentTeam';
 import { useNow } from '@/hooks/useNow';
 import { color, space } from '@/theme/tokens';
 import { Touchable } from '@/components/ui/Touchable';
@@ -25,6 +26,7 @@ export default function HomeScreen() {
   const router = useRouter();
   const now = useNow();
   const text = useEventText();
+  const { team } = useCurrentTeam();
   const schedule = useSchedule();
   const nextId = schedule.data?.upcoming[0]?.event.id;
   const reminder = useLastReminder(nextId);
@@ -33,10 +35,17 @@ export default function HomeScreen() {
   if (schedule.isError) return <ErrorView onRetry={() => schedule.refetch()} />;
   if (!schedule.data) return <LoadingView />;
 
-  const { team, me, upcoming } = schedule.data;
+  const { me, upcoming } = schedule.data;
+  const isCoach = me.role === 'coach' || me.role === 'assistantCoach';
   const [next, ...rest] = upcoming;
   const header = (
-    <ScreenHeader overline={`${team.name} · ${t(`role.${me.role}`)}`} title={t('home.title')} right={<Avatar name={me.name} tone="dark" />} />
+    <ScreenHeader
+      overline={`${team.name} · ${t(`role.${me.role}`)}`}
+      overlineHint={t('teams.switchHint')}
+      onOverlinePress={() => router.push('/team/switch')}
+      title={t('home.title')}
+      right={<Avatar name={me.name} tone="dark" />}
+    />
   );
 
   if (!next) {
@@ -47,7 +56,7 @@ export default function HomeScreen() {
           <Text variant="displayXl" color="inverse">
             {t('home.emptyTitle')}
           </Text>
-          <Text color="inverseMuted">{t('home.emptyBody')}</Text>
+          {isCoach ? <Text color="inverseMuted">{t('home.emptyBody')}</Text> : null}
         </View>
       </Screen>
     );
@@ -82,7 +91,7 @@ export default function HomeScreen() {
           </View>
         </Touchable>
         <AnswerStats summary={next.summary} />
-        {next.summary.none === 0 ? (
+        {!isCoach ? null : next.summary.none === 0 ? (
           <Text variant="bodyStrong" color="inverse">
             {t('home.allAnswered')}
           </Text>

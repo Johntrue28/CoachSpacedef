@@ -1,6 +1,6 @@
 import { QueryClientProvider } from '@tanstack/react-query';
 import { useFonts } from 'expo-font';
-import { Stack, type ErrorBoundaryProps } from 'expo-router';
+import { Stack, useRouter, type ErrorBoundaryProps } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
@@ -8,6 +8,8 @@ import { useEffect, useState } from 'react';
 import { restoreLanguage } from '@/i18n';
 import { ErrorView, LoadingView } from '@/components/ui/StateView';
 import { AuthProvider, useAuth } from '@/features/auth/AuthProvider';
+import { readPendingInvite } from '@/features/join/hooks';
+import { CurrentTeamProvider } from '@/features/team/CurrentTeam';
 import { queryClient } from '@/lib/queryClient';
 import { fonts } from '@/theme/fonts';
 import { color } from '@/theme/tokens';
@@ -46,17 +48,32 @@ export default function RootLayout() {
 /** Shows only the screens of the person's current stage (sign in, name, first team, the app). */
 function RootStack() {
   const { stage, retry } = useAuth();
+  const router = useRouter();
+
+  // An invitation opened before signing in: go back to it once the person is in.
+  useEffect(() => {
+    if (stage !== 'needsTeam' && stage !== 'ready' && stage !== 'waiting') return;
+    readPendingInvite().then((token) => {
+      if (token) router.push({ pathname: '/join/[token]', params: { token } });
+    });
+  }, [stage, router]);
 
   if (stage === 'loading') return <LoadingView />;
   if (stage === 'error') return <ErrorView onRetry={retry} />;
 
   return (
-    <>
-      <StatusBar style={stage === 'ready' || stage === 'needsName' || stage === 'needsTeam' ? 'dark' : 'light'} />
+    <CurrentTeamProvider>
+      <StatusBar style={stage === 'signedOut' ? 'light' : 'dark'} />
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: color.bg.default } }}>
         <Stack.Protected guard={stage === 'ready'}>
           <Stack.Screen name="(tabs)" />
           <Stack.Screen name="event/[id]" />
+          <Stack.Screen name="team/switch" options={{ presentation: 'modal' }} />
+          <Stack.Screen name="team/new" />
+          <Stack.Screen name="team/settings" />
+          <Stack.Screen name="team/requests" />
+          <Stack.Screen name="team/player/new" />
+          <Stack.Screen name="team/player/[id]" />
         </Stack.Protected>
         <Stack.Protected guard={stage === 'signedOut'}>
           <Stack.Screen name="(auth)/sign-in" />
@@ -68,7 +85,13 @@ function RootStack() {
         <Stack.Protected guard={stage === 'needsTeam'}>
           <Stack.Screen name="start" />
         </Stack.Protected>
+        <Stack.Protected guard={stage === 'waiting'}>
+          <Stack.Screen name="waiting" />
+        </Stack.Protected>
+        {/* Invitation links work at every stage: before signing in they show the team and lead to sign-in. */}
+        <Stack.Screen name="join/index" />
+        <Stack.Screen name="join/[token]" />
       </Stack>
-    </>
+    </CurrentTeamProvider>
   );
 }
