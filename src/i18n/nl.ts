@@ -246,6 +246,15 @@ export const nl: Translations = {
     answerFor: 'Antwoorden voor {{name}}',
     noAnswer: 'Geen antwoord',
   },
+  push: {
+    title: 'Zet meldingen aan',
+    body: 'Zo hoor je meteen over wijzigingen en herinneringen.',
+    turnOn: 'Aanzetten',
+    notNow: 'Niet nu',
+    off: 'Meldingen staan uit',
+    offBody: 'Deze telefoon meldt geen wijzigingen en herinneringen. Je vindt ze nog wel onder de bel op Start.',
+    openSettings: 'Instellingen openen',
+  },
   notifications: {
     title: 'Meldingen',
     empty: 'Nog niets. Wijzigingen, herinneringen en aanvragen verschijnen hier.',

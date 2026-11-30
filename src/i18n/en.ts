@@ -244,6 +244,15 @@ export const en = {
     answerFor: 'Answer for {{name}}',
     noAnswer: 'No answer',
   },
+  push: {
+    title: 'Turn on notifications',
+    body: 'So you hear about changes and reminders straight away.',
+    turnOn: 'Turn on',
+    notNow: 'Not now',
+    off: 'Notifications are off',
+    offBody: 'This phone does not tell you about changes and reminders. You still find them under the bell on Home.',
+    openSettings: 'Open settings',
+  },
   notifications: {
     title: 'Notifications',
     empty: 'Nothing yet. Changes to events, reminders and requests appear here.',

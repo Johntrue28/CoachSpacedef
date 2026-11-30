@@ -12,6 +12,7 @@ import { Text } from '@/components/ui/Text';
 import { Touchable } from '@/components/ui/Touchable';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { useSaveLanguage, useSignOut } from '@/features/auth/hooks';
+import { PushOffNotice } from '@/features/notifications/PushOffNotice';
 import { useCurrentTeam } from '@/features/team/CurrentTeam';
 import { useMe } from '@/features/team/hooks';
 import { languageNames, languages, setLanguage, useLanguage, type Language } from '@/i18n';
@@ -63,6 +64,7 @@ export default function MoreScreen() {
       </Section>
       <Section label={t('more.account')}>
         <Text style={styles.email}>{`${me.data.name} · ${session?.email ?? ''}`}</Text>
+        <PushOffNotice />
         <Touchable role="button" onPress={() => signOut.mutate()} disabled={signOut.isPending} style={styles.row}>
           <Text variant="title">{t('more.signOut')}</Text>
         </Touchable>

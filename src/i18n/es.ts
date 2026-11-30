@@ -245,6 +245,15 @@ export const es: Translations = {
     answerFor: 'Responder por {{name}}',
     noAnswer: 'Sin respuesta',
   },
+  push: {
+    title: 'Activa los avisos',
+    body: 'Así te enteras al momento de cambios y recordatorios.',
+    turnOn: 'Activar',
+    notNow: 'Ahora no',
+    off: 'Los avisos están desactivados',
+    offBody: 'Este teléfono no te avisa de cambios ni recordatorios. Los sigues viendo en la campana de Inicio.',
+    openSettings: 'Abrir ajustes',
+  },
   notifications: {
     title: 'Avisos',
     empty: 'Nada por ahora. Aquí verás cambios de eventos, recordatorios y solicitudes.',

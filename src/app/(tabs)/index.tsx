@@ -18,6 +18,7 @@ import { peopleIAnswerFor } from '@/domain/availability';
 import { answersOpen, nextEvent, recentlyReminded, stillShown } from '@/domain/events';
 import { formatDay, formatDayNumber, formatTime, formatWeekday } from '@/domain/format';
 import { Bell } from '@/features/notifications/Bell';
+import { PushPrompt } from '@/features/notifications/PushPrompt';
 import { AnswerControl } from '@/features/events/AnswerControl';
 import { useEventText } from '@/features/events/eventText';
 import { useLastReminder, useRemindUnanswered, useSchedule } from '@/features/events/hooks';
@@ -106,7 +107,8 @@ export default function HomeScreen() {
             <Text color="inverseMuted">{t('home.nothingElse')}</Text>
           )}
         </View>
-        {needsYou}
+        <PushPrompt />
+      {needsYou}
       </Screen>
     );
   }

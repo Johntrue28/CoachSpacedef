@@ -10,7 +10,9 @@ import { restoreLanguage } from '@/i18n';
 import { ErrorView, LoadingView } from '@/components/ui/StateView';
 import { AuthProvider, useAuth } from '@/features/auth/AuthProvider';
 import { readPendingInvite } from '@/features/join/hooks';
+import { PushRouting } from '@/features/notifications/PushRouting';
 import { CurrentTeamProvider } from '@/features/team/CurrentTeam';
+import { pushSupported } from '@/lib/notifications';
 import { queryClient } from '@/lib/queryClient';
 import { fonts } from '@/theme/fonts';
 import { color } from '@/theme/tokens';
@@ -67,6 +69,7 @@ function RootStack() {
   return (
     <CurrentTeamProvider>
       <StatusBar style={stage === 'signedOut' ? 'light' : 'dark'} />
+      {pushSupported && stage === 'ready' ? <PushRouting /> : null}
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: color.bg.default } }}>
         <Stack.Protected guard={stage === 'ready'}>
           <Stack.Screen name="(tabs)" />

@@ -253,6 +253,18 @@ try {
   check(state?.token_kept === false, 'a device address the push service does not know is removed');
   check((await parent.client.from('notifications').update({ read_at: new Date().toISOString() }).is('read_at', null).select('id')).data?.length >= 1, 'the parent marks their notifications as read');
   check((await other.client.from('notifications').update({ read_at: new Date().toISOString() }).eq('user_id', parent.id).select('id')).data?.length === 0, 'nobody marks someone else’s notifications');
+  // The automatic reminder (the team asks 48 hours before; the scheduler runs this every 15 minutes).
+  const soon = await coach.client
+    .from('events')
+    .insert({ team_id: teamId, type: 'training', starts_at: new Date(Date.now() + 20 * 3600_000).toISOString(), ends_at: new Date(Date.now() + 21 * 3600_000).toISOString(), place: 'QA Court', created_by: coach.id })
+    .select('id')
+    .single();
+  await sql('select public.queue_due_reminders()');
+  check((await sql(`select count(*)::int as n from public.event_reminders where event_id = ${quote(soon.data?.id)} and kind = 'auto'`))[0]?.n === 1, 'the automatic reminder is sent once the event is inside the team’s window');
+  check((await parent.client.from('notifications').select('id').eq('event_id', soon.data?.id).eq('type', 'reminder')).data?.length === 1, 'the parent gets the automatic reminder');
+  await sql('select public.queue_due_reminders()');
+  check((await sql(`select count(*)::int as n from public.event_reminders where event_id = ${quote(soon.data?.id)}`))[0]?.n === 1, 'and only once');
+  check((await sql(`select count(*)::int as n from cron.job where jobname = 'coachspace-reminders' and active`))[0]?.n === 1, 'the scheduler is switched on');
 
   const coachLink = await coach.client.from('team_invites').insert({ team_id: teamId, kind: 'coach', created_by: coach.id, expires_at: new Date(Date.now() + 864e5).toISOString() }).select('token').single();
   await other.client.from('profiles').update({ display_name: 'QA Assistant' }).eq('user_id', other.id);

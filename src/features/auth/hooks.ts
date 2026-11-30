@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 
 import { repository, type Sport } from '@/data';
+import { forgetPushRegistration } from '@/lib/notifications';
 import { queryKeys } from '@/features/queryKeys';
 import { useLanguage } from '@/i18n';
 
@@ -36,7 +37,13 @@ export function useCreateTeam() {
 }
 
 export function useSignOut() {
-  return useMutation({ mutationFn: () => repository.auth.signOut() });
+  return useMutation({
+    mutationFn: async () => {
+      // While still signed in: this device stops getting the person's pushes.
+      await forgetPushRegistration();
+      await repository.auth.signOut();
+    },
+  });
 }
 
 /** Saves the interface language in the profile, so notifications use it too (F-15). */
