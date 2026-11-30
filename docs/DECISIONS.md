@@ -58,6 +58,9 @@
 | A-013 | The in-memory example data stays as a second implementation of the data interface, used for automated interface tests and for previews without an account. | Keeps the interface honest and gives the owner a preview that needs no sign-in. |
 | A-014 | Server state in the app is handled with TanStack Query on top of the data interface. | Caching, refetching and live updates without hand-written code. |
 | A-015 | The database is tested on plain PostgreSQL with a small shim (`supabase/tests/`), locally and in CI. | Access rules are verified without needing Docker or a hosted project. |
+| A-016 | The session is stored with AsyncStorage on every platform (the Supabase guide for Expo does the same); moving it to encrypted storage on phones is revisited in phase 6. | The phone's secure storage limits values to about 2 KB and a session can be larger. |
+| A-017 | The app uses Supabase's publishable key (`sb_publishable_…`), not the legacy anon key. | It is the current key type and can be rotated without a new build. |
+| A-018 | Integration checks run against the development project with throwaway accounts made directly in the database, and clean up after themselves. | Email codes cannot be read by a script. |
 
 ## 2. Open
 
@@ -69,5 +72,6 @@
 | O-010 | A domain name for invitation links and the web app | Buy one before the beta (price to be checked when buying); until then links use the preview hosting address. | January 2027 |
 | O-011 | Who is responsible for the data (the founder, a company, the club), privacy notice and terms | Have a professional review a short notice before real users. | Before the beta |
 | O-012 | Who reviews the Dutch texts | A native speaker from the club. | Before the beta |
+| O-013 | **Email for sign-in codes.** On the free plan, Supabase's built-in email cannot show the code (its text cannot be changed) and sends at most 2 emails per hour. Options: (a) a free email-sending service connected to Supabase, ideally with the domain of O-010; (b) Supabase Pro (about 25 $ a month, over the 20 € budget); (c) sign in with a link instead of a code (works only on the web for now and reverses A-003). | (a). Until it is set up, nobody can sign in for real; everything else is built and tested. | Before anyone but Claude signs in |
 
 Closed: O-002 (D-020), O-006 (D-018), O-007 (D-023), O-008 (D-025), O-009 (D-024).

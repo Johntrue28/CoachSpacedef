@@ -121,8 +121,12 @@ note in More, font imports through the package index, template colours in `app.j
   need by its address, or act on the last match after switching tabs.
 - **TypeScript 6 includes no global types by default:** test globals come from `"types": ["jest"]` in
   `tsconfig.json`; end-to-end files are excluded from the app's type check.
-- **Supabase-only features are untested** until the project exists: sign-in, file transfer, live updates, the
-  scheduler, webhooks. Budget time for them in phases 1, 4 and 5.
+- **New Supabase projects grant no table privileges by default** (migration 5 fixes it; the test shim mirrors it).
+- **Supabase refuses direct deletes from storage tables:** remove files through the storage API.
+- **The free plan's built-in email cannot carry the sign-in code** (O-013). Integration checks use throwaway
+  accounts with a password set in the database (`supabase/tests/integration/run.mjs`).
+- **In the Claude environment,** Node needs `NODE_USE_ENV_PROXY=1` to reach Supabase, and a browser must get the
+  app's own files from disk (Playwright `route`), because the proxy refuses plain-HTTP local addresses.
 - **Free tiers:** read the current limits when setting each service up; nothing in these documents quotes
   them. The owner's cap is 20 € per month and store fees are not approved yet.
 - **iOS** can be tested only occasionally (borrowed iPhone) and not at all on real devices until the Apple

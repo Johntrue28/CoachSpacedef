@@ -16,34 +16,41 @@
    - Database password: let Supabase generate one and **save it in your password manager**.
    - Region: one in the **European Union** (for example Frankfurt).
    - Plan: Free.
-4. Tell Claude the project is ready. Claude will then ask, through a secure form (never in the chat), for:
-   - the project's address and its public key (these are not secret, but the form avoids copy mistakes);
-   - an access token for your Supabase account (created under your account settings) so Claude can apply the
-     database definition;
-   - the database password from step 3.
-5. If Claude reports that the network of its environment blocks the Supabase address, approve the change it
-   proposes (one click).
+4. Tell Claude the project is ready. Claude asks, through a secure form (never in the chat), for one thing:
+   an **access token** of your Supabase account (Account preferences → Access Tokens → Generate new token).
+   With it Claude finds the project, applies the database and reads the public keys.
+5. Approve the one network change Claude proposes (the project's address), so the app can be tested against it.
 
 ### Implementer (Claude), after the owner's steps
 
-1. Read Supabase's current documentation for the CLI and for anything used below.
-2. Link the project and apply the migrations in order (`supabase/migrations/`). No Docker is needed to push
-   migrations to a hosted project.
-3. Run `supabase/setup/after_migrations.sql` in the SQL editor or through the CLI (enables live updates for
-   chat and answers, and schedules the automatic reminders; the scheduler extension must be enabled first).
-4. **Sign-in settings:** enable email sign-in with one-time codes; set the code length to six digits; edit the
-   email template so that it shows the code (`{{ .Token }}`) and not only a link; write the template in
-   English, Spanish and Dutch in one email (the service has one template). Keep "confirm email" consistent
-   with code sign-in.
+1. SQL goes through the Management API (`POST https://api.supabase.com/v1/projects/<ref>/database/query`); the
+   proxy adds the token. Apply each migration in a transaction and record it in
+   `supabase_migrations.schema_migrations (version, name)`, so the Supabase CLI agrees about what is applied.
+2. Run `supabase/setup/after_migrations.sql` (enables pg_cron itself, live updates for chat and answers, and
+   the reminder job).
+3. Run the access tests on the project inside a transaction that is rolled back: send `begin;`, the contents of
+   `supabase/tests/access_test.sql` without its `\` lines, and `rollback;`. Nothing is left behind.
+4. **Sign-in settings** (`PATCH /v1/projects/<ref>/config/auth`): `mailer_otp_length` 6, `mailer_otp_exp` 900.
+   The email template (`supabase/setup/email/code.html`, English, Spanish and Dutch, shows `{{ .Token }}`) can
+   only be set once a custom email provider is configured (O-013); then set it for both the magic-link and the
+   confirmation template.
 5. **Allowed addresses:** add the preview host and, later, the domain to the allowed redirect addresses.
 6. Check that the storage bucket `team-documents` exists and is private (migration 4 creates it).
-7. Generate TypeScript types into `src/data/supabase/database.types.ts`.
+7. Generate TypeScript types into `src/data/supabase/database.types.ts`
+   (`GET /v1/projects/<ref>/types/typescript?included_schemas=public`).
 8. Put only the **public** values in the app's environment: `EXPO_PUBLIC_SUPABASE_URL`,
-   `EXPO_PUBLIC_SUPABASE_ANON_KEY`. Names go in `.env.example`; values in `.env.local` (ignored by Git), in the
-   preview host's settings and in EAS environment variables.
+   `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (the `sb_publishable_…` key). Names go in `.env.example`; values in
+   `.env.local` (ignored by Git; add `SUPABASE_PROJECT_REF` there for the integration check), in the preview
+   host's settings and in EAS environment variables.
 9. Read the free plan's current limits (project pausing after inactivity, database and file size, email
    sending rate) and write the ones that matter into `ARCHITECTURE.md` §12 with the date checked.
-10. Create two test accounts with invented names and run the integration script.
+10. Run the integration check: `npm run build:web:supabase`, then
+    `NODE_USE_ENV_PROXY=1 npm run test:integration`. It creates two throwaway accounts, checks isolation through
+    the public API and in the real web build, and deletes everything it created (files through the storage
+    service, which refuses direct deletion).
+
+**Free plan facts checked on 30 Nov 2026:** the built-in email service sends at most 2 emails per hour and its
+email text cannot be changed; new projects do not grant table privileges to signed-in users (migration 5 does).
 
 **Never** put the service-role key or the database password in the app, in Git or in a preview host. They
 live only in the Claude environment's secrets and in Supabase function secrets.
@@ -110,12 +117,12 @@ Claude access through the services' own invitation or key mechanisms.
 
 | Setting | Where | Status |
 |---|---|---|
-| Supabase development project | supabase.com | Not created |
-| Migrations applied to development | — | No |
-| `after_migrations.sql` run on development | — | No |
-| Email code template | Supabase dashboard | No |
-| Public app variables | `.env.local`, preview host, EAS | No |
-| Secrets (access token, database password) | Claude environment secrets | No |
+| Supabase development project | supabase.com | Created 30 Nov 2026: `coachspace-dev`, ref `hghvcqjttwbrjqwrwrry`, eu-central-1 (Frankfurt), free plan, PostgreSQL 17 |
+| Migrations applied to development | Management API | Yes, 1–5, recorded in `supabase_migrations.schema_migrations` |
+| `after_migrations.sql` run on development | Management API | Yes: live updates for chat and answers; reminder job every 15 minutes |
+| Sign-in code | Auth settings | 6 digits, valid 15 minutes. **Email text not changeable** on the free plan with the built-in email service: the email carries a link, not the code (O-013) |
+| Public app variables | `.env.local` in the Claude environment | Yes (`EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY`); preview host and EAS: not yet |
+| Secrets | Claude environment | Supabase access token saved as a network secret for `api.supabase.com` (the proxy adds it; nobody sees it). The database password is not needed: SQL runs through the Management API |
 | Expo account and project link | expo.dev | No |
 | Preview host | — | No (a manual preview page exists: see `PROGRESS.md`) |
 | Apple / Google accounts | — | Not approved |

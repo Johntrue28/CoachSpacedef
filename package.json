@@ -57,7 +57,9 @@
     "check": "npm run lint && npm run typecheck && npm test && npm run build:web:demo",
     "test": "jest",
     "test:e2e": "playwright test",
-    "build:web:demo": "EXPO_PUBLIC_DATA_SOURCE=demo expo export --platform web"
+    "build:web:demo": "EXPO_PUBLIC_DATA_SOURCE=demo expo export --platform web",
+    "build:web:supabase": "EXPO_PUBLIC_DATA_SOURCE=supabase expo export --platform web --output-dir dist-supabase",
+    "test:integration": "node --env-file=.env.local supabase/tests/integration/run.mjs"
   },
   "private": true,
   "engines": {

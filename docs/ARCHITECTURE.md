@@ -1,18 +1,18 @@
 # CoachSpace — Architecture
 
 > Technology choices, how the code is organised and how the parts talk to each other.
-> Status: the app foundation exists on example data; the database is written and tested locally; **no hosted
-> backend exists yet**. Read with `DATABASE.md`.
+> Status: the app runs on example data or on the Supabase development project; sign-in, teams and chat work
+> against it. Read with `DATABASE.md`.
 
 ## 1. Choices
 
 | Layer | Choice | Status | Why |
 |---|---|---|---|
 | App (iOS, Android, web) | **Expo SDK 58, React Native, Expo Router, TypeScript (strict)** | In place | One code base for three platforms; one person maintains it (D-007). Kept: it fits and nothing argues for a change. |
-| Backend | **Supabase**, EU region: PostgreSQL, Auth, Storage, Realtime, Edge Functions, scheduler | Migrations written; project not created | Database, accounts, row-level permissions and files in one service; free plan to start (D-020). |
+| Backend | **Supabase**, EU region: PostgreSQL, Auth, Storage, Realtime, Edge Functions, scheduler | Development project in use (Frankfurt) | Database, accounts, row-level permissions and files in one service; free plan to start (D-020). |
 | Data access in the app | A `Repository` interface, implemented by Supabase and by in-memory example data | Interface and example data in place | Screens do not depend on the backend (A-013). |
 | Server state | **TanStack Query** | In place | Caching, refetch on focus, optimistic answers (A-014). |
-| Sign-in | Supabase Auth, six-digit email code | To build (phase 1) | No passwords (A-003). |
+| Sign-in | Supabase Auth, six-digit email code | Built; the email cannot carry the code on the free plan's built-in email (O-013) | No passwords (A-003). |
 | Push notifications | Expo push service, sent by a Supabase Edge Function | To build (phase 4) | Works for iOS and Android with one API. |
 | Builds and updates | Expo Application Services: Build, Update, Submit | Later (phase 6) | Cloud builds; no Xcode needed day to day. |
 | Web previews | A free static hosting for preview links (EAS Hosting or Vercel) | Authorised (D-028), not set up | The owner reviews in the browser. |
@@ -95,7 +95,7 @@ docs/                 This documentation
 7. **Permissions are never only in the interface.** Hiding a button is a courtesy; the database refuses.
 8. **Dates:** stored in UTC; shown in the device's time zone with `Intl` and the interface language; recurring
    events are built in the team's time zone by the database.
-9. **No secrets in the app.** Only the public Supabase URL and anonymous key (`EXPO_PUBLIC_…`). Service keys
+9. **No secrets in the app.** Only the public Supabase URL and publishable key (`EXPO_PUBLIC_…`). Service keys
    live only in Supabase function secrets and in the Claude environment's secrets.
 10. **One way to do each thing.** Before adding a helper, a hook or a component, look for the existing one.
 
@@ -114,8 +114,9 @@ interface Repository {
 }
 ```
 
-- The implementation is chosen in `src/data/index.ts` from `EXPO_PUBLIC_DATA_SOURCE` (`supabase` or `demo`).
-  Preview builds for design review use `demo`; everything else uses `supabase`.
+- The implementation is chosen in `src/data/index.ts` from `EXPO_PUBLIC_DATA_SOURCE` (`supabase` or `demo`,
+  the default). `npm run build:web:demo` and `npm run build:web:supabase` build each; `npm run build:web` reads
+  `.env.local`. Preview builds for design review and the end-to-end tests use `demo`.
 - Hooks wrap repository calls in TanStack Query: one query key per resource (`['events', teamId]`,
   `['event', eventId]`, `['answers', eventId]`…); mutations invalidate the keys they affect. Answering uses an
   optimistic update so the slide feels instant.
@@ -139,7 +140,7 @@ Android or in a simulator. On the web version there are no push notifications in
 
 ## 7. Sign-in and sessions
 
-- Email → six-digit code → session. The session is stored on the device (secure storage on phones) and
+- Email → six-digit code → session. The session is stored on the device (AsyncStorage, A-016) and
   refreshed automatically. Signing out removes it and the device's push token.
 - First sign-in asks for a name and creates the profile.
 - Invitation links: `…/join/<token>`. Opened on the web they show the web app; once a domain exists, the same
@@ -171,7 +172,7 @@ No real personal data in development. Migrations go to development first, then t
 | Components and screens | React Native Testing Library on example data | States, permissions shown, texts | CI |
 | Database | `supabase/tests/run.sh` on PostgreSQL 16 | Access rules and functions | CI |
 | End to end (web) | Playwright on the web build with example data | Main flows per role | CI |
-| Backend integration | Script against the development project | Sign-in, files, live updates, push | By hand per phase |
+| Backend integration | `npm run test:integration` against the development project (throwaway accounts, cleaned up) | Isolation between accounts, files, the real web build | In the Claude environment, per phase |
 | Devices | Development builds on Android and a borrowed iPhone | Gestures, notifications, safe areas | Per phase, with the owner |
 
 `npm run check` = lint + type check + unit tests + web build. `npm run test:e2e` runs Playwright on the web build
@@ -194,6 +195,6 @@ The target is hundreds of teams, not millions of users. What matters:
 - Packages are installed with npm because the Expo installer cannot reach its compatibility service from the
   cloud environment; versions of Expo modules come from the list bundled with the SDK.
 - iOS and Android have not been run yet; only the web build has been verified.
-- The Supabase-specific parts of the database (auth, storage transfer, live updates, scheduler, webhooks) are
-  untested until the development project exists.
+- Live updates and the reminder scheduler are set up on the development project but not yet observed working.
+- Real sign-in waits for an email service that can send the code (O-013).
 - Dutch texts will be written by Claude and need a native review.

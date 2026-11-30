@@ -7,10 +7,10 @@
 
 | | |
 |---|---|
-| Current phase | **0 — Foundation hardening**: built except the permanent preview host; waiting for the owner's review |
-| Waiting on the owner | Review phase 0 in the preview; create the Supabase project (blocks phase 1); create a free Expo account (blocks the permanent preview host) |
+| Current phase | **1 — Backend and sign-in**: built and checked against the real project; real sign-in blocked by the email question (O-013) |
+| Waiting on the owner | Decide the email for sign-in codes (O-013); create a free Expo account (permanent preview); review phases 0 and 1 in the preview |
 | Branch | `claude/eager-bohr-jyxsbp` (no pull request open; `main` has only the first skeleton) |
-| Last verified | 30 Nov 2026: `npm run check` (lint, types, 21 unit tests, web build), 5 end-to-end tests and the database tests (108 checks) pass locally; preview walked through at phone size in English and Dutch. The new CI jobs have not run on GitHub yet (no pull request) |
+| Last verified | 30 Nov 2026: `npm run check` (lint, types, 21 unit tests, web build), 7 end-to-end tests, database tests (112 checks) locally **and on the hosted project** (rolled back), integration check against `coachspace-dev` (23 checks, including the real web build). Sign-in by email code itself is not verified: the email does not carry the code yet (O-013) |
 
 ## Phases
 
@@ -18,8 +18,8 @@ Status: ☐ not started · ◐ in progress · ☑ done (owner approved) · ⏸ b
 
 | Phase | Status | Notes |
 |---|---|---|
-| 0 Foundation hardening | ◐ | Built; awaiting owner review. Open: permanent preview host (needs an Expo account) |
-| 1 Backend bring-up and sign-in | ⏸ | Needs the Supabase project |
+| 0 Foundation hardening | ◐ | Built; CI green on PR #1; awaiting owner review. Open: permanent preview host (needs an Expo account) |
+| 1 Backend bring-up and sign-in | ◐ | Project set up, migrations 1–5 applied, sign-in screens and Supabase repository built, integration check passes. Blocked: the code email (O-013). Not done: device builds (needs Expo account) |
 | 2 Teams, joining, roster | ☐ | |
 | 3 Events, availability, Home, Calendar | ☐ | |
 | 4 Notifications and reminders | ☐ | |
@@ -37,15 +37,15 @@ Status: ☐ not started · ◐ in progress · ☑ done (owner approved) · ⏸ b
 | Base components | Done | `Text`, `Touchable`, `Button`, `Tag`, `Avatar`, `AnswerBadge`, `AnswerStats`, `Divider`, `EventRow`, `PersonRow`, `Section`, `Screen`, `ScreenHeader`, `StateView`, `TopBar`, `TabBar` |
 | Missing components | To build with their features | Slide to answer, segmented switch, form field, sheet, toggle pair (register), menu row, unread dot |
 | Translations | Done for existing screens | English, Spanish, Dutch (not yet reviewed by a native speaker); device language on first launch; choice remembered on the device; parity checked by a unit test |
-| Navigation | Partial | Five tabs and the event screen. No sign-in, no team switcher, no stack screens besides Event |
+| Navigation | Partial | Stage-based root: sign in → code → name → create team → five tabs and Event. No team switcher yet, no invitation flow |
 | Screens on example data | Partial, coach only | Home (no bell, no "Needs you", no announcement), Calendar (list only), Event (who's coming + remind), Team (players only), Chat (no announcements, no delete), More (language only) |
 | Player and guardian views | Missing | Nothing role-aware yet |
-| Data layer | Ready for phase 1 | `Repository` split by area (teams, events, messages); TanStack Query hooks in `src/features/`; source chosen by `EXPO_PUBLIC_DATA_SOURCE` (only `demo` exists) |
+| Data layer | Both sources | `Repository` (auth, teams, events, messages) implemented for example data and for Supabase; TanStack Query hooks in `src/features/`; `EXPO_PUBLIC_DATA_SOURCE` chooses |
 | Domain rules | Tested | Totals, initials, formatting, countdown, with unit tests |
-| Database | Written, tested locally, **not applied anywhere** | 4 migrations, 35 tables, 108 access checks, CI job |
-| Backend services | Missing | No Supabase project, no sign-in, no notifications, no files |
-| Tests | In place | Jest + Testing Library (21 tests), Playwright end-to-end on the web build (5 tests), database (108 checks) |
-| CI | Three jobs | check (lint, types, unit tests, web build), end-to-end, database |
+| Database | Applied to development | 5 migrations, 35 tables, 112 access checks, run locally, in CI and on the hosted project |
+| Backend services | Partial | Supabase project with database, files, live updates and the reminder job. Sign-in works except the code email (O-013). No push notifications yet |
+| Tests | In place | Jest + Testing Library (21), Playwright on the example-data build (7), database (112), integration against development (23) |
+| CI | Three jobs, green on PR #1 | check (lint, types, unit tests, web build), end-to-end, database. The integration check runs only in the Claude environment (it needs the project's token) |
 | Builds | Web only | iOS and Android never run |
 | Preview | Manual | Private preview page updated on 30 Nov (same link); a permanent preview host waits for an Expo account |
 | Penpot | 17 phone screens, 8 components, 23 icons | Updates listed in `UX_SPECIFICATION.md` §7 |
@@ -54,6 +54,7 @@ Status: ☐ not started · ◐ in progress · ☑ done (owner approved) · ⏸ b
 
 | Date | Who | What |
 |---|---|---|
+| 2026-11-30 | Opus | Phase 1: Supabase project set up and checked; sign-in screens; found that new projects grant no table privileges (migration 5) and that the free plan's email cannot carry the code (O-013). |
 | 2026-11-30 | Opus (implementer) | Phase 0 built: leftovers removed, Dutch, TanStack Query, unit and end-to-end tests, CI, error boundary. Found and fixed two accessibility bugs on the web (selected tab and chosen language were not announced). |
 | 2026-11-15 | Fable (architect) | Product definition closed: nine documents, four migrations with tests, audit, handoff. |
 | 2026-11-15 | Fable | App foundation and first coach screens on example data (D-012). |

@@ -3,7 +3,8 @@
 > The data model, its rules and who can do what. The SQL in `supabase/migrations/` is the exact definition;
 > this document explains it. If they disagree, fix the document or write a new migration — never edit an
 > applied migration.
-> Status: **written and tested on a local PostgreSQL 16; not yet applied to any hosted project.**
+> Status: **applied to the development project** (`coachspace-dev`, PostgreSQL 17) on 30 Nov 2026; tested locally, in CI
+> and on the hosted project.
 
 ## 1. Overview
 
@@ -22,6 +23,10 @@
 | `…000400_storage.sql` | Private file bucket `team-documents` and its access rules | Level 1 (documents) |
 
 All four are applied together from the start: empty tables cost nothing and the model never has to be rebuilt.
+
+`…20261130000100_grants.sql` (migration 5) gives signed-in users plain read and write privileges on every table
+and removes the TRUNCATE, TRIGGER and REFERENCES privileges that new Supabase projects hand out by default.
+New projects no longer grant reads and writes on their own; without this migration the app can read nothing.
 
 ## 2. How the main things relate
 
@@ -248,10 +253,11 @@ A visitor without an account can do one thing: read the name and sport of a team
 ## 9. Migrations
 
 - Files in `supabase/migrations/`, named `YYYYMMDDHHMMSS_name.sql`, applied in order. **Never edit a migration
-  that has been applied to a hosted project; write a new one.** Until the first project exists, the four
-  files may still be corrected in place.
+  that has been applied to a hosted project; write a new one.** Migrations 1–5 are applied to development: from now on, only
+  new files.
 - Every migration ends by removing access for visitors without an account and by granting the new functions
-  only to signed-in users.
+  only to signed-in users. New tables get read and write privileges for signed-in users from the default
+  privileges set in migration 5; row-level security must still be enabled (a test checks every table).
 - Supabase-only settings (live updates, the reminder schedule) are in `supabase/setup/after_migrations.sql`,
   run once per project.
 - Destructive changes (dropping a column or table with data) need the owner's explicit approval.
@@ -261,7 +267,11 @@ A visitor without an account can do one thing: read the name and sport of a team
 `supabase/tests/run.sh` creates an empty database, applies a shim (the few things Supabase provides: roles,
 `auth.uid()`, a storage table) and the migrations, and runs `access_test.sql`: more than a hundred checks of
 who can see and change what between two coaches of different teams, an assistant, a player, a guardian, a
-stranger and a visitor. It runs in CI on every pull request. Add checks there with every migration.
+stranger and a visitor, plus a check that every table has row-level security and that app users hold no
+TRUNCATE privilege. It runs in CI on every pull request and can run on the hosted project inside a rolled-back
+transaction (`SETUP_SUPABASE.md` §1). The shim mirrors what a new Supabase project grants by default, so a
+missing grant fails locally too. Add checks there with every migration.
 
-Not covered by these tests: Supabase's own services (sign-in, file transfer, live updates, the scheduler).
-They are checked against the development project in phase 1.
+Supabase's own services are checked by the integration check (`supabase/tests/integration/run.mjs`) against
+the development project: sign-in sessions, file upload and download rights, and the real web build. Not yet
+checked: live updates and the scheduler firing on time.
