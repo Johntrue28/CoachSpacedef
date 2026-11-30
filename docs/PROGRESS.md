@@ -8,7 +8,7 @@
 | | |
 |---|---|
 | Current phase | **1 — Backend and sign-in**: built and checked against the real project; real sign-in blocked by the email question (O-013) |
-| Waiting on the owner | Email for sign-in codes (D-032): see the price and buy a domain, create the email-service account; review phases 0 and 1 in the permanent preview; go-ahead for phase 2 |
+| Waiting on the owner | Go-ahead for phase 2; review phases 0 and 1 in the permanent preview. Deferred by the owner: domain and email account for sign-in codes (D-032) — real sign-in stays blocked until then, and must be done before the beta |
 | Branch | `claude/eager-bohr-jyxsbp` (no pull request open; `main` has only the first skeleton) |
 | Last verified | 30 Nov 2026: `npm run check` (lint, types, 21 unit tests, web build), 7 end-to-end tests, database tests (112 checks) locally **and on the hosted project** (rolled back), integration check against `coachspace-dev` (23 checks, including the real web build). Sign-in by email code itself is not verified: the email does not carry the code yet (O-013) |
 
