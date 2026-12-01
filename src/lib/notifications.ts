@@ -5,8 +5,12 @@ import { Linking, Platform } from 'react-native';
 
 import { repository, type PushPlatform } from '@/data';
 
-/** Push notifications exist only in the phone apps (ARCHITECTURE.md §6); the web uses the in-app list. */
-export const pushSupported = Platform.OS === 'ios' || Platform.OS === 'android';
+/**
+ * Push notifications exist only in the phone apps with real data (ARCHITECTURE.md §6); the web and the example
+ * data use the in-app list only.
+ */
+export const pushSupported =
+  (Platform.OS === 'ios' || Platform.OS === 'android') && process.env.EXPO_PUBLIC_DATA_SOURCE === 'supabase';
 
 export type PushPermission = 'granted' | 'denied' | 'undetermined' | 'unsupported';
 
