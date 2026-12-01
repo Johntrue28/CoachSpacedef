@@ -12,6 +12,15 @@
       "env": {
         "EXPO_PUBLIC_DATA_SOURCE": "supabase"
       }
+    },
+    "demo": {
+      "distribution": "internal",
+      "android": {
+        "buildType": "apk"
+      },
+      "env": {
+        "EXPO_PUBLIC_DATA_SOURCE": "demo"
+      }
     }
   }
 }
